@@ -13,7 +13,7 @@ npm run dev
 
 Откройте [http://localhost:3000](http://localhost:3000). Для стартовой страницы и финансовых тестов достаточно локального Node.js.
 
-Скопируйте `.env.example` в `.env.local` и заполните `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` из панели Connect. Установите `APP_ORIGIN` равным адресу приложения. Добавьте `http://localhost:3000/auth/confirm` в список Redirect URLs в Supabase Auth при проверке почтового подтверждения.
+Скопируйте `.env.example` в `.env.local` и заполните `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` из панели Connect. Установите `APP_ORIGIN` равным адресу приложения. Добавьте `http://localhost:3000/auth/confirm` в список Redirect URLs в Supabase Auth при проверке почтового подтверждения. В шаблоне включён `AI_PROVIDER=mock`.
 
 ### Проверка групп
 
@@ -63,6 +63,8 @@ npm run build
 
 `npm run test:watch` перезапускает модульные тесты при изменениях. После сборки выполните `npm start`, чтобы проверить production-сервер локально.
 
+GitHub Actions запускает те же проверки на Node.js 24 при обновлении `main` и в pull request в эту ветку. Сборка и модульные тесты выполняются без учётных данных Supabase и без запросов к моделям.
+
 ## Где работать
 
 | Путь | Назначение |
@@ -73,6 +75,8 @@ npm run build
 | `docs/` | Требования, архитектура, решения, задачи и тест-план |
 
 Перед изменениями прочитайте [инструкции репозитория](AGENTS.md), [требования](docs/PRD.md) и [архитектуру](docs/TECH.md). Порядок работ и ответственность разработчиков описаны в [бэклоге](docs/BACKLOG.md).
+
+Для начала совместной работы используйте [инструкцию подключения разработчика](docs/ONBOARDING.md). Настройки Vercel, Auth и условия включения живого AI описаны в [подготовке к развёртыванию](docs/TECH.md#checkpoint-06a--vercel-readiness).
 
 ## Финансовые функции
 

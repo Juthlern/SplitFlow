@@ -63,3 +63,13 @@ Open owner decisions are tracked in [D03](DECISIONS.md).
 - [ ] Hand off the AI screens for design review when developer B joins.
 - [ ] Keep the existing hosted email confirmation checkpoint open until the owner reopens email setup.
 - [ ] Obtain separate approval for any public deployment.
+
+## Checkpoint 06A — GitHub and deployment preparation
+
+- [x] Verify checkpoint ancestry and audit existing Git history for secrets, environmental files and personal data. Git author metadata is retained.
+- [x] Document the Vercel Node.js setup, Supabase Auth redirects, requirements for GigaChat TLS, and the second developer's workflow.
+- [x] Verify lint, typecheck, all 94 unit tests and the build from a clean checkout without local environment files. Use the same checks in [GitHub Actions](https://github.com/Juthlern/SplitFlow/actions/workflows/ci.yml) for `main` and pull requests.
+- [ ] Invite developer B to the private repository and confirm the first review area.
+- [ ] Obtain approval for a Vercel import, confirm the owner can deploy on Hobby and set the canonical URL plus exact Auth callback.
+- [ ] Verify delivery to a controlled test inbox before opening hosted registration for the pilot.
+- [ ] Verify institutional access, TLS and provider egress before enabling live AI on a deployment. Start the pilot preparation with mock mode.

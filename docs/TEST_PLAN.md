@@ -36,3 +36,7 @@ After cleanup, there were no remaining fixture accounts, groups, expenses, budge
 ### AI reminder review correction
 
 Unit tests exercise all three prompt tones, literal placeholder substitution, rejection of malformed drafts and invented amounts, shared request limits, lease release without caching and fallback to local templates. In the 390 px Chrome smoke, missing sessions, forged amounts and missing debts were rejected before inference. The first GigaChat response returned HTTP 200 and used 156 tokens, but the client showed the template. After making the draft parser accept validated plain text, the retry returned HTTP 200 and used 163 tokens. The browser displayed GigaChat as the source, inserted the synthetic recipient and exactly 54.01 RUB locally, and copied the edited draft successfully. The final greeting and direction normalization was checked locally against the captured live draft without another provider call.
+
+## Checkpoint 06A — repository checks
+
+[GitHub Actions](../.github/workflows/ci.yml) runs a clean `npm ci`, lint, typecheck, unit tests and the production build on Node.js 24 for changes to `main` and pull requests targeting it. It uses `AI_PROVIDER=mock` and read-only repository permissions. Supabase integration scripts and hosted Auth checks run separately with controlled fixtures. The deployment smoke after approval should check the external URL, registration with a controlled inbox, login, two isolated group sessions and the mock analysis and reminder flows. Use at least one network without a VPN for the external URL check.
