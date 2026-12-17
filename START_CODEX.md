@@ -1,0 +1,6 @@
+# First Codex task
+Open the current project directory and read AGENTS.md plus all docs. Do not redesign the project or implement the entire backlog. Start SF-01 then SF-02.
+1. Inspect current folder and Node/npm/Git versions. Preserve existing files. If empty except starter docs, initialize Next.js with the official Supabase starter template (create in a temporary sibling folder if necessary, then merge without overwriting docs or .git). Use current official docs, npm, TypeScript and App Router. If network/install unavailable, report it rather than inventing success.
+2. Add lint, typecheck and Vitest scripts, env example, README with local setup; no secrets or paid service creation. Create a minimal Russian landing page only; no extensive UI yet.
+3. Implement `lib/domain` pure functions for equal split, group balances, and deterministic settlement suggestions with integer kopecks and input checks. Tests must cover examples in PRD, invalid amounts, stable rounding, net zero, settlements. Do not implement DB/auth migrations or AI yet.
+4. Run all checks including production build. Show key code snippets, explain their purpose and financial algorithm in Russian, list changed files and actual command results. Report blockers. Stop after SF-02 for human review and next instructions.

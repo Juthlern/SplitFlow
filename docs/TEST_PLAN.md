@@ -1,0 +1,4 @@
+# Test plan
+Automated: equal splits and rounding, settlements, edit/delete, invalid money, zero-sum balances, membership changes, group isolation, invite expiry, budget thresholds and missing data, AI provider failure. Run build and lint as well.
+
+Real-user test: recruit 12–15 for 10 completed sessions; use fictional expenses only, obtain consent for anonymized notes; no real banking data. Each user: sign up, create/join group, add expense, inspect balance/chart, set/view budget, request AI insight/reminder, report friction. Pair or group participants to exercise multi-user behavior. Record participant ID, device, task success, time if useful, errors, 1–5 ease rating, comments, and defect/retest. Do not claim completion until real sessions happen. Public report anonymized and aggregated. Test URL from at least one network without VPN.
