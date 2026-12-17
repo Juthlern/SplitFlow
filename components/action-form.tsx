@@ -1,0 +1,31 @@
+"use client";
+
+import { useActionState, type ReactNode } from "react";
+import type { FormState } from "@/lib/forms";
+
+export function ActionForm({
+  action,
+  submit,
+  children,
+}: {
+  action: (state: FormState, data: FormData) => Promise<FormState>;
+  submit: string;
+  children?: ReactNode;
+}) {
+  const [state, formAction, pending] = useActionState(action, {});
+
+  return (
+    <form action={formAction} className="space-y-3">
+      {children}
+      <button className="button" disabled={pending}>{pending ? "Подождите…" : submit}</button>
+      {state.error && <p role="alert" className="text-sm text-red-800">{state.error}</p>}
+      {state.message && <p role="status" className="text-sm">{state.message}</p>}
+      {state.inviteCode && (
+        <p role="status" className="text-sm">
+          Скопируйте код приглашения. Он показывается один раз.
+          <code className="mt-1 block break-all rounded bg-slate-100 p-2">{state.inviteCode}</code>
+        </p>
+      )}
+    </form>
+  );
+}

@@ -21,10 +21,18 @@ Start SF-01 and SF-02 while B is absent. Recruit testers immediately. B gets SF-
 
 - [x] SF-01. Verified `npm ci`, lint, typecheck, unit tests and production build. The Russian landing page returned HTTP 200 on development and production servers.
 - [x] SF-02. 27 unit tests passed for equal shares, recorded splits, group balances, settlements and invalid inputs.
-- [ ] Review the SF-01/SF-02 checkpoint before starting SF-03.
-- [ ] Confirm the Supabase test environment. The Docker executable is installed on the bootstrap machine, but its local engine was unreachable during the environment check.
-- [ ] SF-03. Add the group schema and membership policies, then verify registration, group creation and joining.
-- [ ] SF-03. Verify isolation between two independent authenticated sessions, including direct API requests.
-- [ ] SF-04. Hand the dashboard contract to developer B when they join.
+- [x] Confirm the cloud test environment through Supabase MCP and start Checkpoint 02 on the owner's instruction.
 
 Open owner decisions are tracked in [D03](DECISIONS.md).
+
+## Checkpoint 02 — 2026-12-17
+
+- [x] SF-03. Apply versioned schema and permission migrations. All eight public tables have RLS enabled, and warnings 0028/0029 cleared.
+- [x] SF-03. Verify password authentication, group creation, membership, invitations, session isolation and direct API denials using two dedicated cloud accounts.
+- [x] SF-03. Verify atomic expense creation, amount limits, cross-group foreign keys and automatic RLS on new public tables.
+- [x] SF-03. Verify group cleanup after deferring membership checks. Remove the synthetic records and verify that the three local migrations match the cloud history by SHA-256.
+- [ ] SF-03. Select an SMTP sender for the hosted pilot, configure the allowed confirmation redirect and complete a real registration with delivery to a controlled test inbox. Hosted Auth rejected the reserved synthetic email and later returned the email send rate limit.
+- [ ] Recheck `auth_leaked_password_protection` with active pilot accounts. It appeared during the Auth tests and was absent from the final Advisor run after fixture cleanup. The Auth protection setting was left as configured.
+- [ ] Review the migrations and the verified access boundaries with the independent auditor.
+- [ ] SF-04. Hand the group and finance contracts to developer B when they join.
+- [ ] SF-05. Integrate the atomic expense RPC and design checked edit/delete and settlement recording.

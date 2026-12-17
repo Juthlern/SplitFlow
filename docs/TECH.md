@@ -21,3 +21,28 @@ https://supabase.com/docs/guides/auth/quickstarts/nextjs
 https://supabase.com/docs/guides/auth/server-side
 https://nextjs.org/docs/app/getting-started/installation
 https://vercel.com/docs/plans/hobby
+
+## Checkpoint 02 — implemented access model
+
+| Table | Data | Authenticated read policy |
+|---|---|---|
+| `profiles` | Auth user ID, display name | Self and participants in shared groups |
+| `groups` | Group name and owner | Group members |
+| `group_members` | Membership and join date | Group members |
+| `invites` | Hashed code, expiry and revocation | Owner, metadata columns only |
+| `budgets` | Monthly limit | Group members |
+| `expenses` | Amount, payer, creator, category and date | Group members |
+| `expense_splits` | Historical allocations; includes `group_id` for integrity and RLS | Group members |
+| `settlements` | Recorded transfers between group members | Group members |
+
+Direct Data API access is read-only for authenticated users. Anonymous users have no grants on these tables. `splitflow_private` is outside the exposed schemas. Its policy functions use the current `auth.uid()` and index-backed membership lookups. Keep the schema out of the Data API schema list. Public RPCs run as invokers and delegate to narrowly scoped helpers with an empty `search_path`. The app uses user sessions and a publishable key.
+
+`create_group(p_name)` creates the group and the owner's membership in a single transaction. A deferred foreign key requires an owner membership at transaction commit. The profile trigger on `auth.users` creates an identity-linked display name for each account.
+
+`create_invite(p_group_id)`, `revoke_invite(p_group_id, p_invite_id)` and `join_group(p_code)` govern invitations. An owner receives the 256-bit code once. The database stores its SHA-256 hash, and the code expires after seven days. Joining locks the invitation row to serialize with revocation and treats repeat joins as idempotent while the code remains active. Revocation prevents future joins with that code.
+
+`create_expense` accepts selected member IDs and computes equal allocations in the database, ordered by canonical UUID. Expense and split inserts share one transaction. Composite foreign keys tie payer, creator, splits and settlement participants to the correct group. Positive amounts and nonnegative splits fit a JavaScript safe integer. SF-05 will cover expense edits/deletions and settlement recording. Budget writing remains in SF-07. Membership removal stays outside the MVP.
+
+Financial foreign keys referencing group memberships are checked at transaction commit so administrative deletion of a whole group can cascade through both memberships and financial records. The API grants include no group or membership deletion.
+
+`ensure_rls` remains enabled. The follow-up migration removes inherited and explicit `EXECUTE` access to the matching event-trigger function for API clients while preserving its body and trigger.

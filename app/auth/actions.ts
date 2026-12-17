@@ -1,0 +1,73 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import type { FormState } from "@/lib/forms";
+import { getAppOrigin, getSupabaseConfig } from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/server";
+
+const credentials = z.object({
+  email: z.string().trim().max(254).pipe(z.email()),
+  password: z.string().min(1).max(256),
+});
+
+const registration = credentials.extend({
+  displayName: z.string().trim().min(1).max(80),
+  password: z.string().min(8).max(72).refine(
+    (value) => new TextEncoder().encode(value).length <= 72,
+  ),
+});
+
+const errorMessages: Record<string, string> = {
+  invalid_credentials: "Проверьте email и пароль.",
+  email_address_invalid: "Этот email не принимается. Проверьте адрес.",
+  email_not_confirmed: "Подтвердите email по ссылке из письма.",
+  email_address_not_authorized: "Почтовый сервис проекта сейчас не может отправить письмо на этот адрес.",
+  over_email_send_rate_limit: "Достигнут лимит отправки писем. Повторите попытку позже.",
+  over_request_rate_limit: "Слишком много попыток. Повторите позже.",
+  weak_password: "Выберите более надёжный пароль.",
+};
+
+function authError(code?: string): FormState {
+  return { error: code && Object.hasOwn(errorMessages, code)
+    ? errorMessages[code]
+    : "Не удалось выполнить запрос. Повторите попытку позже." };
+}
+
+export async function signIn(_state: FormState, formData: FormData): Promise<FormState> {
+  if (!getSupabaseConfig()) return { error: "Подключение Supabase ещё не настроено." };
+  const input = credentials.safeParse(Object.fromEntries(formData));
+  if (!input.success) return { error: "Укажите корректный email и пароль." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword(input.data);
+  if (error) return authError(error.code);
+  redirect("/groups");
+}
+
+export async function signUp(_state: FormState, formData: FormData): Promise<FormState> {
+  if (!getSupabaseConfig()) return { error: "Подключение Supabase ещё не настроено." };
+  const input = registration.safeParse(Object.fromEntries(formData));
+  if (!input.success) return { error: "Укажите имя, корректный email и пароль длиной от 8 символов." };
+
+  const { email, password, displayName } = input.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { display_name: displayName },
+      emailRedirectTo: new URL("/auth/confirm", getAppOrigin()).toString(),
+    },
+  });
+  if (error && error.code !== "user_already_exists") return authError(error.code);
+  if (data.session) redirect("/groups");
+  return { message: "Если регистрация доступна для этого адреса, проверьте почту и подтвердите email." };
+}
+
+export async function signOut(): Promise<FormState> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  if (error) return authError(error.code);
+  redirect("/login");
+}

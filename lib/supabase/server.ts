@@ -1,5 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import type { Database } from "./database.types";
+import { getSupabaseConfig } from "./config";
 
 /**
  * Especially important if using Fluid compute: Don't put this client in a
@@ -7,11 +9,13 @@ import { cookies } from "next/headers";
  * it.
  */
 export async function createClient() {
+  const config = getSupabaseConfig();
+  if (!config) throw new Error("Missing Supabase connection settings.");
   const cookieStore = await cookies();
 
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+  return createServerClient<Database>(
+    config.url,
+    config.key,
     {
       cookies: {
         getAll() {

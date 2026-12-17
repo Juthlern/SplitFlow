@@ -1,0 +1,31 @@
+import Link from "next/link";
+import { ActionForm } from "./action-form";
+import { signIn, signUp } from "@/app/auth/actions";
+
+export function AuthForm({ register = false }: { register?: boolean }) {
+  return (
+    <>
+      <ActionForm action={register ? signUp : signIn} submit={register ? "Зарегистрироваться" : "Войти"}>
+        {register && (
+          <label>
+            Имя
+            <input name="displayName" autoComplete="nickname" required maxLength={80} />
+          </label>
+        )}
+        <label>
+          Email
+          <input name="email" type="email" autoComplete="email" required maxLength={254} />
+        </label>
+        <label>
+          Пароль
+          <input name="password" type="password" required
+            autoComplete={register ? "new-password" : "current-password"}
+            minLength={register ? 8 : undefined} maxLength={register ? 72 : 256} />
+        </label>
+      </ActionForm>
+      <Link className="text-sm underline" href={register ? "/login" : "/register"}>
+        {register ? "Уже есть аккаунт" : "Создать аккаунт"}
+      </Link>
+    </>
+  );
+}
