@@ -56,6 +56,7 @@ Open owner decisions are tracked in [D03](DECISIONS.md).
 - [x] SF-08. Verify real GigaChat-2 OAuth, model discovery and inference on synthetic data. The direct smoke and browser request each used 439 tokens.
 - [x] SF-08. Verify the group boundary, server transport key, atomic quota exhaustion, shared concurrency, cache isolation and statistical fallback.
 - [x] SF-09. Verify the budget explanation, recommendations, three editable reminder tones, exact local debt amount and clipboard on desktop and mobile Chrome.
+- [x] Checkpoint 05 review correction. Verify GigaChat reminder wording in a synthetic group, exact local personalization, shared quotas, template fallback and visible source.
 - [x] Verify the seven versioned migrations against the cloud history. Keep direct access to private AI tables denied and RLS enabled.
 - [x] Remove the three synthetic accounts and their test records. Final checks passed with 76 unit tests. Security Advisor reported five informational private-table notices and no warnings after cleanup.
 - [ ] Confirm institutional provider access, applicable quota and data terms before any public multi-user use.

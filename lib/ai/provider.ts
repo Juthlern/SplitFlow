@@ -1,5 +1,6 @@
 import { analyticsContextSchema, type AnalyticsContext } from "./context";
 import { statisticalPlan } from "./insights";
+import { reminderTone, type ReminderTone } from "./assistant";
 
 export type AIUsage = { promptTokens?: number; completionTokens?: number; totalTokens?: number };
 export type AIResult =
@@ -8,6 +9,7 @@ export type AIResult =
 
 export interface AIProvider {
   summarize(context: AnalyticsContext): Promise<AIResult>;
+  draftReminder?(tone: ReminderTone): Promise<AIResult>;
 }
 
 export class MockProvider implements AIProvider {
@@ -22,22 +24,32 @@ export function withRequestLimit(provider: AIProvider, perMinute: number, clock 
   if (!Number.isSafeInteger(perMinute) || perMinute <= 0) throw new RangeError("Invalid request limit.");
   let started = clock();
   let attempts = 0;
+  const draftReminder = provider.draftReminder?.bind(provider);
+  async function limited(call: () => Promise<AIResult>): Promise<AIResult> {
+    const now = clock();
+    if (now - started >= 60_000 || now < started) {
+      started = now;
+      attempts = 0;
+    }
+    if (attempts >= perMinute) return { status: "rate_limited" };
+    attempts++;
+    try {
+      return await call();
+    } catch {
+      return { status: "unavailable" };
+    }
+  }
   return {
     async summarize(context) {
       const validated = analyticsContextSchema.safeParse(context);
       if (!validated.success) return { status: "invalid_context" };
-      const now = clock();
-      if (now - started >= 60_000 || now < started) {
-        started = now;
-        attempts = 0;
-      }
-      if (attempts >= perMinute) return { status: "rate_limited" };
-      attempts++;
-      try {
-        return await provider.summarize(validated.data);
-      } catch {
-        return { status: "unavailable" };
-      }
+      return limited(() => provider.summarize(validated.data));
     },
+    ...(draftReminder && {
+      draftReminder: (tone: ReminderTone): Promise<AIResult> => {
+        const validated = reminderTone.safeParse(tone);
+        return validated.success ? limited(() => draftReminder(validated.data)) : Promise.resolve({ status: "invalid_context" });
+      },
+    }),
   };
 }

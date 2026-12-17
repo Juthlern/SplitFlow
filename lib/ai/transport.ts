@@ -44,13 +44,13 @@ export async function boundedJson(response: Pick<Response, "body">, maxBytes: nu
   }
 }
 
-export async function requestCompletion(
+export type ChatMessage = { role: string; content: string };
+
+export async function requestChatCompletion(
   endpoint: URL, apiKey: string, model: string, timeoutMs: number,
-  context: AnalyticsContext, transport: typeof fetch,
+  messages: ChatMessage[], transport: typeof fetch, maxTokens = 300,
 ): Promise<AIResult> {
-  const parsed = analyticsContextSchema.safeParse(context);
-  if (!parsed.success) return { status: "invalid_context" };
-  const body = JSON.stringify({ model, max_tokens: 300, stream: false, messages: insightMessages(parsed.data) });
+  const body = JSON.stringify({ model, max_tokens: maxTokens, stream: false, messages });
   if (new TextEncoder().encode(body).byteLength > 8192) return { status: "invalid_context" };
   const signal = AbortSignal.timeout(timeoutMs);
   try {
@@ -75,6 +75,15 @@ export async function requestCompletion(
   } catch {
     return { status: signal.aborted ? "timeout" : "unavailable" };
   }
+}
+
+export async function requestCompletion(
+  endpoint: URL, apiKey: string, model: string, timeoutMs: number,
+  context: AnalyticsContext, transport: typeof fetch,
+): Promise<AIResult> {
+  const parsed = analyticsContextSchema.safeParse(context);
+  if (!parsed.success) return { status: "invalid_context" };
+  return requestChatCompletion(endpoint, apiKey, model, timeoutMs, insightMessages(parsed.data), transport);
 }
 
 export function endpointURL(value: string, loopbackAllowed = false): URL {

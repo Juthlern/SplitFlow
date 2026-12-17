@@ -3,9 +3,9 @@ import type { GroupLedger } from "../supabase/ledger";
 import type { createClient } from "../supabase/server";
 import { analyzeMonth } from "../domain/analytics";
 import { buildAnalyticsContext } from "./context";
-import { initialInsight, readInsightInputs, refreshInsight } from "./runtime";
+import { generateReminder, initialInsight, readInsightInputs, refreshInsight } from "./runtime";
 
-const mocks = vi.hoisted(() => ({ rpc: vi.fn(), summarize: vi.fn() }));
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), summarize: vi.fn(), draftReminder: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("../supabase/server", () => ({ createAiRuntimeClient: async () => ({ rpc: mocks.rpc }) }));
 vi.mock("../reporting-calendar", () => ({ reportingCalendar: () => ({ today: "2026-04-04", timeZone: "UTC" }) }));
@@ -13,7 +13,9 @@ vi.mock("../supabase/budget-analytics", async () => {
   const { analyzeMonth } = await import("../domain/analytics");
   return { analyzeLedger: () => analyzeMonth([{ kind: "expense", date: "2026-04-01", amountMinor: 110, payerId: "id", category: "Кафе" }], "2026-04", "2026-04-04", null) };
 });
-vi.mock("./server", () => ({ configuredAIProvider: () => ({ summarize: mocks.summarize }) }));
+vi.mock("./server", () => ({
+  configuredAIProvider: () => ({ summarize: mocks.summarize, draftReminder: mocks.draftReminder }),
+}));
 
 const groupId = "6889dc4a-9c70-4e84-8659-86a94451ce52";
 const data = {
@@ -31,6 +33,59 @@ afterEach(() => {
   vi.unstubAllEnvs();
   mocks.rpc.mockReset();
   mocks.summarize.mockReset();
+  mocks.draftReminder.mockReset();
+});
+
+describe("reminder runtime", () => {
+  const leaseId = "9c2a1382-52b0-4a2d-b949-9990db15ae77";
+  const finish = { p_group_id: groupId, p_lease_id: leaseId, p_result: null };
+  const generated = {
+    status: "ok", source: "remote",
+    text: JSON.stringify({ template: "[[NAME]], добрый день! Когда вам будет удобно вернуть [[AMOUNT]] за общие расходы?" }),
+  };
+
+  it("reserves shared quota, sends only the tone, fills locally and releases without caching", async () => {
+    liveMode();
+    vi.stubEnv("AI_APP_DAILY_LIMIT", "40");
+    vi.stubEnv("AI_USER_DAILY_LIMIT", "5");
+    vi.stubEnv("GIGACHAT_SCOPE", "GIGACHAT_API_PERS");
+    mocks.rpc.mockResolvedValueOnce({ data: { status: "reserved", leaseId } }).mockResolvedValueOnce({ data: true });
+    mocks.draftReminder.mockResolvedValueOnce(generated);
+    expect(await generateReminder(groupId, "business", "Тестовая Мария", 5401)).toEqual({
+      text: "Тестовая Мария, добрый день! Когда вам будет удобно вернуть 54,01 ₽ за общие расходы?",
+      source: "gigachat",
+    });
+    expect(mocks.rpc).toHaveBeenNthCalledWith(1, "ai_reserve", {
+      p_group_id: groupId, p_fingerprint: expect.stringMatching(/^[0-9a-f]{64}$/),
+      p_app_limit: 40, p_user_limit: 5, p_parallel: 1,
+    });
+    expect(mocks.draftReminder).toHaveBeenCalledExactlyOnceWith("business");
+    expect(mocks.rpc).toHaveBeenLastCalledWith("ai_finish", finish);
+  });
+
+  it.each([{ status: "timeout" }, { ...generated, text: "{}" }, { ...generated, source: "mock" }])(
+    "falls back after an unusable provider result and releases the lease (%j)", async (result) => {
+      liveMode();
+      mocks.rpc.mockResolvedValueOnce({ data: { status: "reserved", leaseId } }).mockResolvedValueOnce({ data: true });
+      mocks.draftReminder.mockResolvedValueOnce(result);
+      expect(await generateReminder(groupId, "friendly", "Демо", 101)).toMatchObject({
+        source: "template", text: expect.stringContaining("1,01 ₽"),
+      });
+      expect(mocks.rpc).toHaveBeenLastCalledWith("ai_finish", finish);
+    },
+  );
+
+  it("uses the template outside the allowlist and when quota or concurrency blocks a call", async () => {
+    liveMode();
+    expect((await generateReminder("another", "neutral", "Демо", 101)).source).toBe("template");
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    for (const status of ["quota", "busy"]) {
+      mocks.rpc.mockResolvedValueOnce({ data: { status } });
+      expect((await generateReminder(groupId, "neutral", "Демо", 101)).source).toBe("template");
+    }
+    expect(mocks.draftReminder).not.toHaveBeenCalled();
+    expect(mocks.rpc).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("assistant runtime", () => {

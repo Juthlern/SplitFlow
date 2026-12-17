@@ -6,7 +6,10 @@ import { createAiRuntimeClient, type createClient } from "../supabase/server";
 import type { GroupLedger } from "../supabase/ledger";
 import { analyzeLedger } from "../supabase/budget-analytics";
 import { reportingCalendar } from "../reporting-calendar";
-import { insightView, type InsightSource, type InsightView } from "./assistant";
+import {
+  insightView, personalizedReminder, reminderText,
+  type InsightSource, type InsightView, type ReminderDraft, type ReminderTone,
+} from "./assistant";
 import { buildAnalyticsContext, type AnalyticsContext } from "./context";
 import { checkedPlan } from "./insights";
 import type { AIProvider } from "./provider";
@@ -83,6 +86,48 @@ export async function initialInsight(reading: Reading): Promise<InsightView> {
     : undefined);
 }
 
+async function reserveAi(groupId: string, fingerprint: string, source: InsightSource) {
+  const client = await createAiRuntimeClient();
+  if (!client) return null;
+  const { data, error } = await client.rpc("ai_reserve", {
+    p_group_id: groupId, p_fingerprint: fingerprint,
+    p_app_limit: Number(process.env.AI_APP_DAILY_LIMIT ?? 40),
+    p_user_limit: Number(process.env.AI_USER_DAILY_LIMIT ?? 5),
+    p_parallel: source === "gigachat" && (process.env.GIGACHAT_SCOPE ?? "GIGACHAT_API_PERS") === "GIGACHAT_API_PERS"
+      ? 1 : Number(process.env.AI_MAX_PARALLEL ?? 1),
+  });
+  const parsed = reservationSchema.safeParse(data);
+  return error || !parsed.success ? null : { client, reservation: parsed.data };
+}
+
+export async function generateReminder(
+  groupId: string, tone: ReminderTone, name: string, amountMinor: number,
+): Promise<ReminderDraft> {
+  const fallback: ReminderDraft = { text: reminderText(name, amountMinor, tone), source: "template" };
+  if (insightMode(groupId) !== "gigachat") return fallback;
+  const adapter = provider ??= configuredAIProvider();
+  if (!adapter.draftReminder) return fallback;
+
+  try {
+    // Share quotas and concurrency with analyses, without persisting reminders in their cache.
+    const fingerprint = createHash("sha256").update(`splitflow-reminder-v1:${tone}`).digest("hex");
+    const slot = await reserveAi(groupId, fingerprint, "gigachat");
+    if (!slot || slot.reservation.status !== "reserved") return fallback;
+    try {
+      const result = await adapter.draftReminder(tone);
+      if (result.status !== "ok" || result.source !== "remote") return fallback;
+      const text = personalizedReminder(result.text, name, amountMinor);
+      return text ? { text, source: "gigachat" } : fallback;
+    } finally {
+      await slot.client.rpc("ai_finish", {
+        p_group_id: groupId, p_lease_id: slot.reservation.leaseId, p_result: null,
+      });
+    }
+  } catch {
+    return fallback;
+  }
+}
+
 export async function refreshInsight(reading: Reading): Promise<InsightView> {
   const source = insightMode(reading.groupId);
   if (reading.context.expenseCount === 0) return local(reading, "Добавьте расходы, чтобы получить рекомендации по данным группы.");
@@ -92,18 +137,9 @@ export async function refreshInsight(reading: Reading): Promise<InsightView> {
     const plan = result.status === "ok" ? checkedPlan(result.text, reading.context) : null;
     return plan ? insightView(reading.context, { source, createdAt: new Date().toISOString(), cached: false }, plan) : local(reading);
   }
-  const client = await createAiRuntimeClient();
-  if (!client) return local(reading, "Хранилище квот недоступно.");
-  const { data, error } = await client.rpc("ai_reserve", {
-    p_group_id: reading.groupId, p_fingerprint: reading.fingerprint,
-    p_app_limit: Number(process.env.AI_APP_DAILY_LIMIT ?? 40),
-    p_user_limit: Number(process.env.AI_USER_DAILY_LIMIT ?? 5),
-    p_parallel: source === "gigachat" && (process.env.GIGACHAT_SCOPE ?? "GIGACHAT_API_PERS") === "GIGACHAT_API_PERS"
-      ? 1 : Number(process.env.AI_MAX_PARALLEL ?? 1),
-  });
-  const parsed = reservationSchema.safeParse(data);
-  if (error || !parsed.success) return local(reading, "Хранилище квот недоступно.");
-  const reservation = parsed.data;
+  const slot = await reserveAi(reading.groupId, reading.fingerprint, source);
+  if (!slot) return local(reading, "Хранилище квот недоступно.");
+  const { client, reservation } = slot;
   if (reservation.status === "cached") {
     return fromCache(reading, source, reservation.entry) ?? local(reading, "Сохранённый ответ недоступен.");
   }

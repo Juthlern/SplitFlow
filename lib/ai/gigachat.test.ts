@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { analyzeMonth } from "../domain/analytics";
 import { buildAnalyticsContext } from "./context";
 import { GigaChatProvider } from "./gigachat";
+import { withRequestLimit } from "./provider";
 
 vi.mock("server-only", () => ({}));
 
@@ -92,5 +93,34 @@ describe("GigaChat adapter", () => {
     }
     const expired = new GigaChatProvider(settings, async () => Response.json({ access_token: "stale", expires_at: 1 }), () => 2);
     expect(await expired.summarize(context)).toEqual({ status: "unavailable" });
+  });
+
+  it("sends a fixed anonymous prompt with only the requested tone for each draft", async () => {
+    const transport = vi.fn<typeof fetch>(async (url) => String(url) === settings.oauthURL
+      ? Response.json({ access_token: "fake-access", expires_at: 1_800_000 })
+      : Response.json({ choices: [{ finish_reason: "stop", message: { content: "Тест" } }] }));
+    const adapter = new GigaChatProvider(settings, transport, () => 0);
+    for (const tone of ["friendly", "neutral", "business"] as const) {
+      expect((await adapter.draftReminder(tone)).status).toBe("ok");
+    }
+    const payloads = transport.mock.calls.slice(1).map(([, init]) => JSON.parse(String(init?.body)));
+    expect(payloads.map(({ messages }) => messages[1].content)).toEqual([
+      "Дружелюбный и тёплый, на ты.", "Нейтральный и вежливый, на вы.", "Деловой и сдержанный, на вы.",
+    ]);
+    expect(new Set(payloads.map(({ messages }) => messages[0].content)).size).toBe(1);
+    expect(payloads.every(({ messages, max_tokens }) =>
+      messages.length === 2 && messages[0].content.includes("[[NAME]]") && messages[0].content.includes("[[AMOUNT]]") && max_tokens === 180,
+    )).toBe(true);
+    expect(transport).toHaveBeenCalledTimes(4);
+  });
+
+  it("shares the process rate limit between summaries and reminders", async () => {
+    const transport = vi.fn<typeof fetch>(async (url) => String(url) === settings.oauthURL
+      ? Response.json({ access_token: "fake-access", expires_at: 1_800_000 })
+      : completion());
+    const limited = withRequestLimit(new GigaChatProvider(settings, transport, () => 0), 1, () => 0);
+    expect((await limited.draftReminder?.("neutral"))?.status).toBe("ok");
+    expect(await limited.summarize(context)).toEqual({ status: "rate_limited" });
+    expect(transport).toHaveBeenCalledTimes(2);
   });
 });

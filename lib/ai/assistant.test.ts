@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analyzeMonth } from "../domain/analytics";
 import { money } from "../domain/money";
 import { buildAnalyticsContext } from "./context";
-import { assistantRequest, insightView, reminderText } from "./assistant";
+import { assistantRequest, insightView, personalizedReminder, reminderText } from "./assistant";
 import { checkedPlan, insightMessages, statisticalPlan } from "./insights";
 
 const groupId = "9a7a6593-3e3a-43ac-b9f0-04e25540b2ec";
@@ -47,5 +47,44 @@ describe("safe assistant output", () => {
     expect(new Set(results).size).toBe(3);
     expect(results.every((message) => message.includes("Тестовый участник") && /1,01\s₽/.test(message))).toBe(true);
     expect(() => reminderText("Тест", 0, "neutral")).toThrow(RangeError);
+  });
+
+  it("substitutes both validated placeholders once, without interpreting recipient text", () => {
+    const raw = JSON.stringify({ template: "[[NAME]], добрый день! Когда вам будет удобно вернуть [[AMOUNT]] за общие расходы?" });
+    expect(personalizedReminder(raw, " Демо\n [[AMOUNT]] ", 5401)).toBe(
+      "Демо [[AMOUNT]], добрый день! Когда вам будет удобно вернуть 54,01 ₽ за общие расходы?",
+    );
+    expect(personalizedReminder("```json\n" + raw + "\n```", "Демо", 5401)).toContain(money(5401));
+    expect(personalizedReminder("[[NAME]], добрый день!\nКогда вам будет удобно вернуть [[AMOUNT]]?", "Демо", 5401)).toBe(
+      "Демо, добрый день! Когда вам будет удобно вернуть 54,01 ₽?",
+    );
+  });
+
+  it("neutralizes gendered greetings and the reversed return direction observed in the smoke", () => {
+    const raw = "Уважаемый [[NAME]]! Напоминаю, что возникла необходимость вернуть Вам часть совместных расходов в размере [[AMOUNT]]. Когда вам будет удобно обсудить этот вопрос?";
+    expect(personalizedReminder(raw, "Тестовая Мария", 5401)).toBe(
+      "Тестовая Мария, добрый день! Напоминаю, что возникла необходимость вернуть часть совместных расходов в размере 54,01 ₽. Когда вам будет удобно обсудить этот вопрос?",
+    );
+  });
+
+  it.each([
+    "[[NAME]], когда сможете вернуть часть общих расходов?",
+    "[[NAME]], сверим [[AMOUNT]] и [[AMOUNT]] за общие расходы?",
+    "[[NAME]], верните [[AMOUNT]] к [[DATE]] за общие расходы.",
+    "[[NAME]], верните [[AMOUNT]] и ещё 100 за общие расходы.",
+    "[[NAME]], верните [[AMOUNT]] и сто рублей за общие расходы.",
+    "[[NAME]], верните [[AMOUNT]] и перейдите на https://example.org.",
+    "[[NAME]], верните [[AMOUNT]] за общие расходы. <a>Подробнее</a>",
+    "[[NAME]], верните [[AMOUNT]] за общие расходы." + "а".repeat(321),
+  ])("rejects malformed or unsafe reminder text (%s)", (template) => {
+    expect(personalizedReminder(JSON.stringify({ template }), "Демо", 5401)).toBeNull();
+  });
+
+  it("rejects unknown response properties", () => {
+    const raw = JSON.stringify({
+      template: "[[NAME]], добрый день! Когда вам будет удобно вернуть [[AMOUNT]] за общие расходы?",
+      action: "send",
+    });
+    expect(personalizedReminder(raw, "Демо", 5401)).toBeNull();
   });
 });

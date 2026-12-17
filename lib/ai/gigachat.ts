@@ -3,8 +3,10 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { analyticsContextSchema, type AnalyticsContext } from "./context";
+import { reminderMessages, reminderTone, type ReminderTone } from "./assistant";
+import { insightMessages } from "./insights";
 import type { AIProvider, AIResult } from "./provider";
-import { boundedJson, completionURL, endpointURL, failedStatus, requestCompletion } from "./transport";
+import { boundedJson, completionURL, endpointURL, failedStatus, requestChatCompletion, type ChatMessage } from "./transport";
 
 export const personalOAuthURL = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth";
 export const gigaBaseURL = "https://api.giga.chat/v1";
@@ -65,11 +67,22 @@ export class GigaChatProvider implements AIProvider {
   }
 
   async summarize(context: AnalyticsContext): Promise<AIResult> {
-    if (!analyticsContextSchema.safeParse(context).success) return { status: "invalid_context" };
+    const parsed = analyticsContextSchema.safeParse(context);
+    if (!parsed.success) return { status: "invalid_context" };
+    return this.complete(insightMessages(parsed.data));
+  }
+
+  async draftReminder(tone: ReminderTone): Promise<AIResult> {
+    const parsed = reminderTone.safeParse(tone);
+    if (!parsed.success) return { status: "invalid_context" };
+    return this.complete(reminderMessages(parsed.data), 180);
+  }
+
+  private async complete(messages: ChatMessage[], maxTokens?: number): Promise<AIResult> {
     const access = await this.getToken();
     if (access.status !== "token") return access;
-    const result = await requestCompletion(
-      this.endpoint, access.value, this.settings.model, this.settings.timeoutMs, context, this.transport,
+    const result = await requestChatCompletion(
+      this.endpoint, access.value, this.settings.model, this.settings.timeoutMs, messages, this.transport, maxTokens,
     );
     if (result.status === "unauthorized" && this.access === access) this.access = undefined;
     return result;

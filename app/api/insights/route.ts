@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { assistantRequest, reminderText } from "@/lib/ai/assistant";
-import { readInsightInputs, refreshInsight } from "@/lib/ai/runtime";
+import { assistantRequest } from "@/lib/ai/assistant";
+import { generateReminder, readInsightInputs, refreshInsight } from "@/lib/ai/runtime";
 import { boundedJson } from "@/lib/ai/transport";
 import { groupDebts, readGroupLedger } from "@/lib/supabase/ledger";
 import { createClient } from "@/lib/supabase/server";
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
       const debt = groupDebts(ledger).transfers.find((item) => item.toUserId === userId && item.fromUserId === input.debtorId);
       if (!debt) return json({ error: "Задолженность изменилась. Обновите страницу." }, 409);
       const name = ledger.members.find((member) => member.id === debt.fromUserId)?.name ?? "";
-      return json({ text: reminderText(name, debt.amountMinor, input.tone) });
+      return json(await generateReminder(input.groupId, input.tone, name, debt.amountMinor));
     }
     const reading = await readInsightInputs(supabase, input.groupId, ledger);
     return json({ insight: await refreshInsight(reading) });

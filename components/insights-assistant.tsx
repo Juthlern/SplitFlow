@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { ClipboardCopy, RefreshCw } from "lucide-react";
 import { money } from "@/lib/domain/money";
-import type { InsightSource, InsightView } from "@/lib/ai/assistant";
+import type { InsightSource, InsightView, ReminderDraft } from "@/lib/ai/assistant";
 
 const sourceNames: Record<InsightSource, string> = {
   statistics: "Автоматический анализ",
@@ -27,7 +27,7 @@ export function InsightsAssistant({ groupId, initial, mode, debts }: {
   const [debtorId, setDebtorId] = useState(debts[0]?.id ?? "");
   const [tone, setTone] = useState("friendly");
   const [generating, setGenerating] = useState(false);
-  const [reminder, setReminder] = useState("");
+  const [reminder, setReminder] = useState<ReminderDraft | null>(null);
   const [reminderError, setReminderError] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
   const draft = useRef<HTMLTextAreaElement>(null);
@@ -59,12 +59,12 @@ export function InsightsAssistant({ groupId, initial, mode, debts }: {
   async function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setGenerating(true);
-    setReminder("");
+    setReminder(null);
     setReminderError("");
     setCopyStatus("");
     try {
       const result = await request({ type: "remind", debtorId, tone });
-      setReminder(result.text);
+      setReminder({ text: result.text, source: result.source });
     } catch (error) {
       setReminderError(error instanceof Error ? error.message : "Не удалось подготовить напоминание.");
     } finally {
@@ -73,8 +73,9 @@ export function InsightsAssistant({ groupId, initial, mode, debts }: {
   }
 
   async function copy() {
+    if (!reminder?.text.trim()) return;
     try {
-      await navigator.clipboard.writeText(reminder);
+      await navigator.clipboard.writeText(reminder.text);
       setCopyStatus("Текст скопирован.");
     } catch {
       draft.current?.focus();
@@ -84,7 +85,7 @@ export function InsightsAssistant({ groupId, initial, mode, debts }: {
   }
 
   function clearDraft() {
-    setReminder("");
+    setReminder(null);
     setCopyStatus("");
     setReminderError("");
   }
@@ -147,11 +148,12 @@ export function InsightsAssistant({ groupId, initial, mode, debts }: {
             {reminderError && <p role="alert" className="text-sm text-red-800">{reminderError}</p>}
             {reminder && (
               <div className="space-y-2">
+                <p role="status" className="text-sm text-slate-600">Источник черновика — {reminder.source === "gigachat" ? "GigaChat" : "Шаблон"}</p>
                 <label className="block text-sm font-medium">Текст напоминания
-                  <textarea rows={3} ref={draft} className="field" value={reminder}
-                    onChange={(event) => { setReminder(event.target.value); setCopyStatus(""); }} />
+                  <textarea rows={3} ref={draft} className="field" value={reminder.text}
+                    onChange={(event) => { setReminder({ ...reminder, text: event.target.value }); setCopyStatus(""); }} />
                 </label>
-                <button type="button" className="button gap-2" onClick={copy}><ClipboardCopy size={17} aria-hidden />Скопировать</button>
+                <button type="button" className="button gap-2" onClick={copy} disabled={!reminder.text.trim()}><ClipboardCopy size={17} aria-hidden />Скопировать</button>
                 {copyStatus && <p role="status" className="text-sm text-slate-600">{copyStatus}</p>}
               </div>
             )}
