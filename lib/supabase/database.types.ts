@@ -88,6 +88,7 @@ export type Database = {
           group_id: string
           id: string
           payer_id: string
+          revision: number
           spent_on: string
         }
         ComputedFields: never
@@ -100,6 +101,7 @@ export type Database = {
           group_id: string
           id?: string
           payer_id: string
+          revision?: number
           spent_on: string
         }
         Update: {
@@ -111,6 +113,7 @@ export type Database = {
           group_id?: string
           id?: string
           payer_id?: string
+          revision?: number
           spent_on?: string
         }
         Relationships: [
@@ -332,10 +335,40 @@ export type Database = {
       }
       create_group: { Args: { p_name: string }; Returns: string }
       create_invite: { Args: { p_group_id: string }; Returns: string }
+      delete_expense: {
+        Args: { p_expense_id: string; p_group_id: string; p_revision: number }
+        Returns: undefined
+      }
+      group_ledger: { Args: { p_group_id: string }; Returns: Json }
       join_group: { Args: { p_code: string }; Returns: string }
+      record_settlement: {
+        Args: {
+          p_amount_minor: number
+          p_from_user_id: string
+          p_group_id: string
+          p_id: string
+          p_settled_on: string
+          p_to_user_id: string
+        }
+        Returns: string
+      }
       revoke_invite: {
         Args: { p_group_id: string; p_invite_id: string }
         Returns: undefined
+      }
+      update_expense: {
+        Args: {
+          p_amount_minor: number
+          p_category: string
+          p_description?: string
+          p_expense_id: string
+          p_group_id: string
+          p_member_ids: string[]
+          p_payer_id: string
+          p_revision: number
+          p_spent_on: string
+        }
+        Returns: string
       }
     }
     Enums: {

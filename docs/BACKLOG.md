@@ -33,6 +33,15 @@ Open owner decisions are tracked in [D03](DECISIONS.md).
 - [x] SF-03. Verify group cleanup after deferring membership checks. Remove the synthetic records and verify that the three local migrations match the cloud history by SHA-256.
 - [ ] SF-03. Select an SMTP sender for the hosted pilot, configure the allowed confirmation redirect and complete a real registration with delivery to a controlled test inbox. Hosted Auth rejected the reserved synthetic email and later returned the email send rate limit.
 - [ ] Recheck `auth_leaked_password_protection` with active pilot accounts. It appeared during the Auth tests and was absent from the final Advisor run after fixture cleanup. The Auth protection setting was left as configured.
-- [ ] Review the migrations and the verified access boundaries with the independent auditor.
-- [ ] SF-04. Hand the group and finance contracts to developer B when they join.
-- [ ] SF-05. Integrate the atomic expense RPC and design checked edit/delete and settlement recording.
+- [x] Review the Checkpoint 02 migrations and access boundaries with the independent auditor.
+
+## Checkpoint 03 — Core Product
+
+- [x] Verify the three Checkpoint 02 migration filenames and SHA-256 checksums against cloud history. Apply and verify the fourth migration.
+- [x] SF-04 foundation. Verify the group shell, navigation, group switching and core forms in desktop and mobile Chrome.
+- [x] SF-05. Verify expense creation, selective splitting, immutable historical shares after joining, creator-only editing/deletion and return recording through the cloud Data API and browser.
+- [x] SF-06 foundation. Verify real totals, balances, members, recent expenses and the payer chart in the overview.
+- [ ] Hand off the SF-04/SF-06 interface for design review when developer B joins.
+- [ ] Complete the hosted email confirmation test when the owner reopens the email setup.
+- [ ] SF-07. Build monthly budget entry, progress and deterministic forecasts.
+- [ ] SF-08/SF-09. Select the AI provider and build the analytics and reminder flows after the core work.

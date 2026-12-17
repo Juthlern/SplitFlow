@@ -46,3 +46,11 @@ Direct Data API access is read-only for authenticated users. Anonymous users hav
 Financial foreign keys referencing group memberships are checked at transaction commit so administrative deletion of a whole group can cascade through both memberships and financial records. The API grants include no group or membership deletion.
 
 `ensure_rls` remains enabled. The follow-up migration removes inherited and explicit `EXECUTE` access to the matching event-trigger function for API clients while preserving its body and trigger.
+
+## Checkpoint 03 — ledger and product shell
+
+Group routes render a shared sidebar or mobile tab bar. The group selector preserves the active section. Protected server components load group data with the current user's session. The overview, expenses and debts use `group_ledger`, a security-invoker RPC that returns members, expenses, historical splits and returns from one SQL snapshot under RLS. The dashboard uses actual paid amounts and excludes returns from the chart. The complete ledger is loaded for calculations; plan aggregation and pagination before large groups.
+
+Expense creation calls the original `create_expense` RPC. Creation and editing share the SQL allocation function. `update_expense` checks the creator and revision while holding the expense row lock, replaces the expense and its splits in one transaction, and increments the revision. `delete_expense` uses the same authorization and revision check; the foreign key cascades deletion to the splits. The browser previews allocation with the SF-02 helper. Form amounts are parsed from decimal text into integer kopecks.
+
+`record_settlement` accepts records from the sender or recipient, verifies group membership, and uses a request UUID to make repeats idempotent. Return records are accounting facts. They remain in history even if a separate expense is later changed. SF-02 computes balances and suggestions from expenses, recorded splits, and returns.

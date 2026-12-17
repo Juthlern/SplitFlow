@@ -12,3 +12,7 @@ For hosted self-registration, Supabase's built-in email service only reaches org
 Sources: [Supabase hosted and local Auth tests](https://supabase.com/docs/guides/auth/testing-auth-flows), [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
 
 On the Checkpoint 02 cloud run, two administrator-provisioned synthetic accounts successfully signed in through the public Auth API. Browser tests covered protected routes, group and invite actions, sign-out and invalid confirmation links. The public signup probe returned `email_address_invalid` for the reserved synthetic email; a subsequent attempt surfaced the email-rate-limit message. Successful hosted email delivery and completion of the confirmation link remain open.
+
+## Checkpoint 03 integration checks
+
+Run `node --env-file=.env.local tests/integration/checkpoint03.mjs <fixture.json>` on a test project. The ignored fixture JSON needs a 12-character lowercase hexadecimal `run` and three confirmed synthetic accounts (`owner`, `member`, `late`), each with `id`, `email` and `password`. The test covers direct API isolation, invite joining, unchanged historical splits, subset splits, expense versioning and rollback, creator-only mutation, idempotent returns and recalculated balances. Clean up the fixtures afterwards. The browser checklist is in the README.

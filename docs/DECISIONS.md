@@ -9,3 +9,5 @@
 - D08 Implemented in SF-03: the database owns equal allocation and atomic expense creation. A split stores its group ID under composite foreign keys. Finance UI, expense amendments, settlement writes and budget writes retain their backlog scope.
 - D09 SF-03: preserve hosted email confirmation settings. For ten hosted registrations, prefer an institutional SMTP service already available to the team or a free SMTP plan with a verified sender. Configure a provider only after the owner selects it.
 - D10 Implemented in SF-03: check financial references to memberships at transaction commit, allowing administrative group cleanup to cascade through both branches while preserving referential integrity.
+- D11 Implemented in Checkpoint 03: expense edits/deletions are creator-only, including within owner-managed groups. Edits hold a row lock and check a revision. The security-invoker ledger RPC provides a consistent snapshot for SF-02.
+- D12 Implemented in Checkpoint 03: either party to a return can record it. A request UUID makes repeated delivery of the same return idempotent. An expense change leaves recorded returns intact.

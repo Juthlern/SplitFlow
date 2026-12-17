@@ -1,81 +1,70 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { z } from "zod";
-import { ActionForm } from "@/components/action-form";
-import { requireUser } from "@/lib/supabase/auth";
-import { createInvite, revokeInvite } from "../actions";
+import { Plus } from "lucide-react";
+import { getLedger, groupBalances } from "@/lib/supabase/ledger";
+import { money } from "@/lib/domain/money";
+import { SpendingChart } from "@/components/spending-chart";
 
-const dateFormat = new Intl.DateTimeFormat("ru-RU", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
-
-export default async function GroupPage({ params }: { params: Promise<{ groupId: string }> }) {
-  const { supabase, userId } = await requireUser();
+export default async function OverviewPage({ params }: { params: Promise<{ groupId: string }> }) {
   const { groupId } = await params;
-  if (!z.uuid().safeParse(groupId).success) notFound();
-
-  const { data: group, error: groupError } = await supabase
-    .from("groups").select("id, name, owner_id").eq("id", groupId).maybeSingle();
-  if (groupError) throw new Error("Cannot load group.");
-  if (!group) notFound();
-
-  const isOwner = group.owner_id === userId;
-  const [membersResult, invitesResult] = await Promise.all([
-    supabase.from("group_members").select("user_id, profiles(display_name)").eq("group_id", groupId).order("joined_at"),
-    isOwner
-      ? supabase.from("invites").select("id, expires_at, revoked_at").eq("group_id", groupId).order("created_at", { ascending: false })
-      : { data: [], error: null },
-  ]);
-  if (membersResult.error || invitesResult.error) throw new Error("Cannot load group details.");
+  const ledger = await getLedger(groupId);
+  const balances = groupBalances(ledger);
+  const base = `/groups/${groupId}`;
+  const total = ledger.expenses.reduce((sum, expense) => sum + BigInt(expense.amount_minor), 0n);
+  const myBalance = balances.find(({ userId }) => userId === ledger.userId)?.netMinor ?? 0;
+  const cards = [
+    { title: "Расходы группы", value: money(total), detail: "За всё время" },
+    { title: "Ваш баланс", value: money(myBalance), detail: myBalance > 0 ? "Вам должны" : myBalance < 0 ? "Вы должны" : "Расчёты закрыты" },
+    { title: "Участники", value: String(ledger.members.length), detail: "В этой группе" },
+  ];
 
   return (
-    <main className="mx-auto max-w-3xl space-y-8 px-6 py-10">
-      <div className="space-y-2">
-        <Link className="text-sm underline" href="/groups">Мои группы</Link>
-        <h1 className="break-words text-3xl font-semibold">{group.name}</h1>
+    <div className="screen">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div><p className="mb-1 text-sm font-medium text-indigo-700">Обзор группы</p><h1 className="screen-title">{ledger.group.name}</h1></div>
+        <Link className="button gap-2" href={base + "/expenses/new"}><Plus size={18} aria-hidden /> Добавить расход</Link>
+      </header>
+      <div className="grid gap-3 md:grid-cols-3">
+        {cards.map(({ title, value, detail }, index) => (
+          <section key={title} className={index === 0 ? "panel border-indigo-700 bg-indigo-700 text-white" : "panel"}>
+            <h2 className="text-sm font-medium">{title}</h2>
+            <p className="mt-3 break-words text-2xl font-semibold tabular-nums sm:text-3xl">{value}</p>
+            <p className={`mt-1 text-sm ${index === 0 ? "text-indigo-100" : "text-slate-600"}`}>{detail}</p>
+          </section>
+        ))}
       </div>
-      <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Участники</h2>
-        <ul className="divide-y rounded-md border bg-white">
-          {membersResult.data.map((member) => (
-            <li key={member.user_id} className="flex justify-between gap-3 p-4">
-              <span className="min-w-0 break-words">{member.profiles?.display_name ?? "Участник"}</span>
-              {member.user_id === group.owner_id && <span className="text-sm text-slate-700">Владелец</span>}
-            </li>
-          ))}
-        </ul>
-      </section>
-      {isOwner && (
-        <section className="space-y-3">
-          <h2 className="text-xl font-semibold">Приглашения</h2>
-          <ActionForm action={createInvite} submit="Создать код на 7 дней">
-            <input type="hidden" name="groupId" value={groupId} />
-          </ActionForm>
-          {invitesResult.data.length > 0 && (
-            <ul className="divide-y rounded-md border bg-white">
-              {invitesResult.data.map((invite) => {
-                const expires = new Date(invite.expires_at);
-                return (
-                  <li key={invite.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-                    <p className="text-sm">
-                      {invite.revoked_at ? "Отозвано" : "Действует до"} ·{" "}
-                      <time dateTime={invite.expires_at}>{dateFormat.format(expires)} UTC</time>
-                    </p>
-                    {!invite.revoked_at && (
-                      <ActionForm action={revokeInvite} submit="Отозвать">
-                        <input type="hidden" name="groupId" value={groupId} />
-                        <input type="hidden" name="inviteId" value={invite.id} />
-                      </ActionForm>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <SpendingChart rows={balances.map(({ userId, paidMinor }) => ({
+          id: userId, name: ledger.names.get(userId) ?? "Участник", paid: paidMinor,
+        }))} />
+        <section className="panel">
+          <h2 className="text-lg font-semibold">Участники</h2>
+          <ul className="mt-2 divide-y divide-slate-100">
+            {ledger.members.map((member) => (
+              <li key={member.id} className="flex flex-wrap justify-between gap-x-2 py-2 text-sm">
+                <span className="min-w-0 break-words">{member.name}</span>
+                {member.id === ledger.userId && <span className="text-slate-600">Вы</span>}
+              </li>
+            ))}
+          </ul>
         </section>
-      )}
-    </main>
+      </div>
+      <section className="panel">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Последние расходы</h2>
+          <Link className="text-sm font-medium text-indigo-700 underline" href={base + "/expenses"}>Все расходы</Link>
+        </div>
+        {ledger.expenses.length === 0 ? <p className="mt-4 text-sm text-slate-600">Расходов пока нет.</p> : (
+          <ul className="mt-2 divide-y divide-slate-100">
+            {ledger.expenses.slice(0, 5).map((expense) => (
+              <li key={expense.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
+                <div className="min-w-0"><p className="break-words font-medium">{expense.category}</p>
+                  <p className="break-words text-slate-600">{ledger.names.get(expense.payer_id)} · {expense.spent_on}</p></div>
+                <span className="font-semibold tabular-nums">{money(expense.amount_minor)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }
