@@ -51,7 +51,7 @@ describe("analytics provider boundary", () => {
     expect(options?.redirect).toBe("error");
     const body = JSON.parse(String(options?.body));
     expect(body.model).toBe("test-model");
-    expect(body.messages[1].content).toBe(JSON.stringify(context));
+    expect(JSON.parse(body.messages[1].content).analytics).toEqual(context);
     expect(transport).toHaveBeenCalledTimes(1);
   });
 
@@ -73,5 +73,18 @@ describe("analytics provider boundary", () => {
       }),
     );
     expect(await stalled.summarize(context)).toEqual({ status: "timeout" });
+  });
+
+  it("allows Ollama through the dedicated loopback mode without allowing generic HTTP", async () => {
+    const transport = vi.fn<typeof fetch>(async () => Response.json({ choices: [{ message: { content: "Тест" } }] }));
+    const local = new OpenAICompatibleProvider({
+      ...config, baseURL: "http://127.0.0.1:11434/v1", apiKey: "", local: true,
+    }, transport);
+    expect((await local.summarize(context)).status).toBe("ok");
+    const [url, options] = transport.mock.calls[0];
+    expect(String(url)).toBe("http://127.0.0.1:11434/v1/chat/completions");
+    expect(new Headers(options?.headers).get("Authorization")).toBeNull();
+    expect(() => new OpenAICompatibleProvider({ ...config, baseURL: "http://provider.invalid", local: true })).toThrow();
+    expect(() => new OpenAICompatibleProvider({ ...config, baseURL: "http://127.0.0.1:11434/v1" })).toThrow();
   });
 });

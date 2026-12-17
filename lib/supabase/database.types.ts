@@ -321,6 +321,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ai_finish: {
+        Args: { p_group_id: string; p_lease_id: string; p_result: Json }
+        Returns: boolean
+      }
+      ai_read: {
+        Args: { p_fingerprint: string; p_group_id: string }
+        Returns: Json
+      }
+      ai_reserve: {
+        Args: {
+          p_app_limit: number
+          p_fingerprint: string
+          p_group_id: string
+          p_parallel: number
+          p_user_limit: number
+        }
+        Returns: Json
+      }
       create_expense: {
         Args: {
           p_amount_minor: number

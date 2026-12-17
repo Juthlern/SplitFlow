@@ -1,8 +1,10 @@
 import { analyticsContextSchema, type AnalyticsContext } from "./context";
+import { statisticalPlan } from "./insights";
 
+export type AIUsage = { promptTokens?: number; completionTokens?: number; totalTokens?: number };
 export type AIResult =
-  | { status: "ok"; source: "mock" | "remote"; text: string }
-  | { status: "unavailable" | "timeout" | "rate_limited" | "invalid_context" };
+  | { status: "ok"; source: "mock" | "remote"; text: string; usage?: AIUsage }
+  | { status: "unavailable" | "timeout" | "rate_limited" | "invalid_context" | "unauthorized" };
 
 export interface AIProvider {
   summarize(context: AnalyticsContext): Promise<AIResult>;
@@ -12,9 +14,7 @@ export class MockProvider implements AIProvider {
   async summarize(context: AnalyticsContext): Promise<AIResult> {
     const parsed = analyticsContextSchema.safeParse(context);
     if (!parsed.success) return { status: "invalid_context" };
-    const { expenseCount, forecast } = parsed.data;
-    const text = `Учебный ответ. Записей расходов: ${expenseCount}. ${forecast.status === "available" ? "Расчётный прогноз доступен." : "Расчётный прогноз отсутствует."}`;
-    return { status: "ok", source: "mock", text };
+    return { status: "ok", source: "mock", text: JSON.stringify(statisticalPlan(parsed.data)) };
   }
 }
 

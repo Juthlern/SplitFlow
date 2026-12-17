@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { saveBudget } from "@/app/groups/budget-actions";
-import { analyzeMonth, isMonth, shiftMonth, type BudgetAnalytics } from "@/lib/domain/analytics";
+import { isMonth, shiftMonth, type BudgetAnalytics } from "@/lib/domain/analytics";
 import { editRubles, money } from "@/lib/domain/money";
 import { reportingCalendar } from "@/lib/reporting-calendar";
 import { getGroup, type GroupLedger } from "@/lib/supabase/ledger";
+import { analyzeLedger } from "@/lib/supabase/budget-analytics";
 import { ActionForm } from "./action-form";
 import { BudgetTrend } from "./budget-trend";
 
@@ -86,10 +87,7 @@ export async function BudgetPanel({ groupId, selectedMonth, saved, ledger }: {
   let analytics: BudgetAnalytics | undefined;
   if (!result.error) {
     try {
-      analytics = analyzeMonth(ledger.expenses.map((expense) => ({
-        kind: "expense", date: expense.spent_on, amountMinor: expense.amount_minor,
-        category: expense.category, payerId: expense.payer_id,
-      })), month, asOf, result.data?.limit_minor ?? null);
+      analytics = analyzeLedger(ledger, month, asOf, result.data?.limit_minor ?? null);
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
     }

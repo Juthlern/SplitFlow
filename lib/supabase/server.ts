@@ -1,3 +1,5 @@
+import "server-only";
+
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "./database.types";
@@ -8,7 +10,7 @@ import { getSupabaseConfig } from "./config";
  * global variable. Always create a new client within each function when using
  * it.
  */
-export async function createClient() {
+async function createWithHeaders(headers?: Record<string, string>) {
   const config = getSupabaseConfig();
   if (!config) throw new Error("Missing Supabase connection settings.");
   const cookieStore = await cookies();
@@ -17,6 +19,7 @@ export async function createClient() {
     config.url,
     config.key,
     {
+      global: { headers },
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -35,4 +38,13 @@ export async function createClient() {
       },
     },
   );
+}
+
+export async function createClient() {
+  return createWithHeaders();
+}
+
+export async function createAiRuntimeClient() {
+  const key = process.env.AI_RUNTIME_KEY;
+  return key && /^[0-9a-f]{64}$/.test(key) ? createWithHeaders({ "x-splitflow-ai-key": key }) : null;
 }

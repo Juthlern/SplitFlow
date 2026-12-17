@@ -44,13 +44,21 @@ Open owner decisions are tracked in [D03](DECISIONS.md).
 - [ ] Hand off the SF-04/SF-06 interface for design review when developer B joins.
 - [ ] Complete the hosted email confirmation test when the owner reopens the email setup.
 - [x] SF-07. Monthly budget entry, progress and deterministic forecasts are verified in Checkpoint 04.
-- [ ] SF-08/SF-09. Select the AI provider and build the analytics and reminder flows after the core work.
+- [x] SF-08/SF-09. Select GigaChat and implement the analysis and reminder flows in Checkpoint 05.
 
 ## Checkpoint 04 — Budget & Analytics
 
 - [x] Match the four baseline migrations and apply the fifth budget migration. Verify owner upserts, period isolation, member reads, outsider denial and integer constraints in cloud Supabase.
 - [x] Verify budget and trend on desktop and mobile, threshold and exceeded states, historical periods, comparisons and exclusion of recorded returns.
 - [x] Verify day boundaries and time zones, leap years, rounding, overflow and insufficient data in unit tests. Verify the aggregate AI contract, offline mock and server adapter with a fake transport.
-- [ ] Confirm the permitted provider endpoint, model, quota and data terms when institutional access becomes available.
-- [ ] SF-08. Integrate the server-side request flow with authorization and shared quotas. Keep deterministic analytics available when the provider fails.
-- [ ] SF-09. Add the recommendation and editable reminder screens, then hand off the interface for design review.
+## Checkpoint 05 — AI Assistant
+
+- [x] SF-08. Verify real GigaChat-2 OAuth, model discovery and inference on synthetic data. The direct smoke and browser request each used 439 tokens.
+- [x] SF-08. Verify the group boundary, server transport key, atomic quota exhaustion, shared concurrency, cache isolation and statistical fallback.
+- [x] SF-09. Verify the budget explanation, recommendations, three editable reminder tones, exact local debt amount and clipboard on desktop and mobile Chrome.
+- [x] Verify the seven versioned migrations against the cloud history. Keep direct access to private AI tables denied and RLS enabled.
+- [x] Remove the three synthetic accounts and their test records. Final checks passed with 76 unit tests. Security Advisor reported five informational private-table notices and no warnings after cleanup.
+- [ ] Confirm institutional provider access, applicable quota and data terms before any public multi-user use.
+- [ ] Hand off the AI screens for design review when developer B joins.
+- [ ] Keep the existing hosted email confirmation checkpoint open until the owner reopens email setup.
+- [ ] Obtain separate approval for any public deployment.

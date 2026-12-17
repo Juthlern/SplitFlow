@@ -2,6 +2,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "./auth";
+import type { createClient } from "./server";
 import { calculateBalances, suggestSettlements } from "@/lib/domain/finance";
 
 const uuid = z.uuid();
@@ -32,12 +33,16 @@ export const getGroup = cache(async (groupId: string) => {
 
 export async function getLedger(groupId: string) {
   const { supabase, group, userId } = await getGroup(groupId);
-  const { data, error } = await supabase.rpc("group_ledger", { p_group_id: groupId });
-  if (error) throw new Error("Cannot load ledger.");
-  if (data === null) notFound();
-  const ledger = ledgerSchema.parse(data);
+  const ledger = await readGroupLedger(supabase, groupId);
+  if (!ledger) notFound();
   const names = new Map(ledger.members.map(({ id, name }) => [id, name]));
   return { ...ledger, names, group, userId };
+}
+
+export async function readGroupLedger(supabase: Awaited<ReturnType<typeof createClient>>, groupId: string) {
+  const { data, error } = await supabase.rpc("group_ledger", { p_group_id: groupId });
+  if (error) throw new Error("Cannot load ledger.");
+  return data === null ? null : ledgerSchema.parse(data);
 }
 
 export function groupBalances(ledger: GroupLedger) {

@@ -4,7 +4,7 @@ import type { BudgetAnalytics } from "@/lib/domain/analytics";
 const categoryNames = ["Продукты", "Транспорт", "Жильё", "Здоровье", "Кафе", "Развлечения", "Связь", "Прочее"] as const;
 const amount = z.number().int().nonnegative();
 export const analyticsContextSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.literal(2),
   currency: z.literal("RUB"),
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
   completedDays: z.number().int().min(0).max(31),
@@ -19,6 +19,9 @@ export const analyticsContextSchema = z.strictObject({
     status: z.enum(["under", "warning", "reached", "exceeded"]),
     exhaustionDate: z.iso.date().nullable(),
     exhaustionProjected: z.boolean().nullable(),
+    warningDate: z.iso.date().nullable(),
+    warningProjected: z.boolean().nullable(),
+    recommendedDailyMinor: amount.nullable(),
   }).nullable(),
   forecast: z.discriminatedUnion("status", [
     z.strictObject({ status: z.literal("available"), projectedEndMinor: amount, expectedOverspendMinor: amount }),
@@ -51,13 +54,16 @@ export function buildAnalyticsContext(analytics: BudgetAnalytics): AnalyticsCont
   }
 
   return analyticsContextSchema.parse({
-    version: 1, currency: "RUB", month: analytics.month, totalMinor: analytics.totalMinor,
+    version: 2, currency: "RUB", month: analytics.month, totalMinor: analytics.totalMinor,
     completedDays: analytics.completedDays, spendingDays: analytics.completedSpendingDays,
     expenseCount: analytics.expenseCount, averageDailyMinor: analytics.averageDailyMinor, categories,
     budget: budget ? {
       limitMinor: budget.limitMinor, remainingMinor: budget.remainingMinor, status: budget.status,
       exhaustionDate: budget.exhaustion?.date ?? null,
       exhaustionProjected: budget.exhaustion?.projected ?? null,
+      warningDate: budget.threshold?.date ?? null,
+      warningProjected: budget.threshold?.projected ?? null,
+      recommendedDailyMinor: budget.recommendedDailyMinor,
     } : null,
     forecast,
     comparison: comparison ? {

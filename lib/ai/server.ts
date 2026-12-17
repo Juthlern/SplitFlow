@@ -1,80 +1,61 @@
 import "server-only";
 
-import { z } from "zod";
-import { analyticsContextSchema, type AnalyticsContext } from "./context";
+import type { AnalyticsContext } from "./context";
+import { GigaChatProvider, gigaBaseURL, personalOAuthURL } from "./gigachat";
 import { MockProvider, withRequestLimit, type AIProvider, type AIResult } from "./provider";
+import { completionURL, requestCompletion } from "./transport";
 
 type OpenAICompatibleOptions = {
   baseURL: string;
   apiKey: string;
   model: string;
   timeoutMs: number;
+  local?: boolean;
 };
-
-const completions = z.object({
-  choices: z.array(z.object({ message: z.object({ content: z.string().trim().min(1).max(4000) }) })).min(1),
-});
 
 export class OpenAICompatibleProvider implements AIProvider {
   private readonly endpoint: URL;
 
   constructor(private readonly options: OpenAICompatibleOptions, private readonly transport = fetch) {
-    const url = new URL(options.baseURL);
-    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash
-        || !options.apiKey.trim() || !options.model.trim()
+    this.endpoint = completionURL(options.baseURL, options.local);
+    if ((!options.local && !options.apiKey.trim()) || !options.model.trim()
         || !Number.isSafeInteger(options.timeoutMs) || options.timeoutMs < 1 || options.timeoutMs > 30_000) {
       throw new Error("Invalid AI server configuration.");
     }
-    url.pathname = `${url.pathname.replace(/\/+$/, "")}/chat/completions`;
-    this.endpoint = url;
   }
 
-  async summarize(context: AnalyticsContext): Promise<AIResult> {
-    const parsed = analyticsContextSchema.safeParse(context);
-    if (!parsed.success) return { status: "invalid_context" };
-    const signal = AbortSignal.timeout(this.options.timeoutMs);
-    try {
-      const response = await this.transport(this.endpoint, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${this.options.apiKey}`, "Content-Type": "application/json" },
-        signal, redirect: "error", cache: "no-store",
-        body: JSON.stringify({
-          model: this.options.model,
-          max_tokens: 500,
-          stream: false,
-          messages: [
-            { role: "system", content: "Кратко опиши бюджет и динамику на основе агрегатов. Не придумывай суммы, проценты или гарантии. Отделяй факт от расчётной оценки." },
-            { role: "user", content: JSON.stringify(parsed.data) },
-          ],
-        }),
-      });
-      if (response.status === 429) return { status: "rate_limited" };
-      if (!response.ok) return { status: "unavailable" };
-      const output = completions.safeParse(await response.json());
-      return output.success
-        ? { status: "ok", source: "remote", text: output.data.choices[0].message.content }
-        : { status: "unavailable" };
-    } catch {
-      return { status: signal.aborted ? "timeout" : "unavailable" };
-    }
+  summarize(context: AnalyticsContext): Promise<AIResult> {
+    return requestCompletion(this.endpoint, this.options.apiKey, this.options.model, this.options.timeoutMs, context, this.transport);
   }
 }
 
 export function configuredAIProvider(env: Readonly<Record<string, string | undefined>> = process.env): AIProvider {
+  const unavailable: AIProvider = { async summarize() { return { status: "unavailable" }; } };
   try {
     let adapter: AIProvider;
-    switch (env.AI_PROVIDER ?? "mock") {
-      case "mock": adapter = new MockProvider(); break;
-      case "openai-compatible":
-        adapter = new OpenAICompatibleProvider({
-          baseURL: env.AI_BASE_URL ?? "", apiKey: env.AI_API_KEY ?? "", model: env.AI_MODEL ?? "",
-          timeoutMs: Number(env.AI_TIMEOUT_MS ?? 5000),
+    const timeoutMs = Number(env.AI_TIMEOUT_MS ?? 12_000);
+    switch (env.AI_PROVIDER ?? "gigachat") {
+      case "mock": return new MockProvider();
+      case "gigachat":
+        adapter = new GigaChatProvider({
+          oauthURL: env.GIGACHAT_OAUTH_URL ?? personalOAuthURL,
+          baseURL: env.GIGACHAT_BASE_URL ?? gigaBaseURL,
+          model: env.GIGACHAT_MODEL ?? "GigaChat-2",
+          authorizationKey: env.GIGACHAT_AUTHORIZATION_KEY ?? "",
+          scope: env.GIGACHAT_SCOPE ?? "GIGACHAT_API_PERS", timeoutMs,
         });
         break;
-      default: return { async summarize() { return { status: "unavailable" }; } };
+      case "openai-compatible":
+      case "ollama":
+        adapter = new OpenAICompatibleProvider({
+          baseURL: env.AI_BASE_URL || (env.AI_PROVIDER === "ollama" ? "http://127.0.0.1:11434/v1" : ""),
+          apiKey: env.AI_API_KEY ?? "", model: env.AI_MODEL ?? "", timeoutMs, local: env.AI_PROVIDER === "ollama",
+        });
+        break;
+      default: return unavailable;
     }
     return withRequestLimit(adapter, Number(env.AI_REQUESTS_PER_MINUTE ?? 5));
   } catch {
-    return { async summarize() { return { status: "unavailable" }; } };
+    return unavailable;
   }
 }
