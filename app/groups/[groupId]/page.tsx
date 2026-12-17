@@ -1,11 +1,17 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getLedger, groupBalances } from "@/lib/supabase/ledger";
 import { money } from "@/lib/domain/money";
 import { SpendingChart } from "@/components/spending-chart";
+import { BudgetPanel } from "@/components/budget-panel";
 
-export default async function OverviewPage({ params }: { params: Promise<{ groupId: string }> }) {
+export default async function OverviewPage({ params, searchParams }: {
+  params: Promise<{ groupId: string }>;
+  searchParams: Promise<{ month?: string; budgetSaved?: string }>;
+}) {
   const { groupId } = await params;
+  const { month, budgetSaved } = await searchParams;
   const ledger = await getLedger(groupId);
   const balances = groupBalances(ledger);
   const base = `/groups/${groupId}`;
@@ -32,6 +38,9 @@ export default async function OverviewPage({ params }: { params: Promise<{ group
           </section>
         ))}
       </div>
+      <Suspense fallback={<p role="status" className="panel text-sm text-slate-600">Загружаем бюджет и аналитику…</p>}>
+        <BudgetPanel groupId={groupId} selectedMonth={month} saved={budgetSaved === "1"} ledger={ledger} />
+      </Suspense>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <SpendingChart rows={balances.map(({ userId, paidMinor }) => ({
           id: userId, name: ledger.names.get(userId) ?? "Участник", paid: paidMinor,

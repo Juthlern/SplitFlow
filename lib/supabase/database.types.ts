@@ -356,6 +356,10 @@ export type Database = {
         Args: { p_group_id: string; p_invite_id: string }
         Returns: undefined
       }
+      set_budget: {
+        Args: { p_group_id: string; p_limit_minor: number; p_month: string }
+        Returns: number
+      }
       update_expense: {
         Args: {
           p_amount_minor: number

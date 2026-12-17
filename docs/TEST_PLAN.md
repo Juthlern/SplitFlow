@@ -16,3 +16,9 @@ On the Checkpoint 02 cloud run, two administrator-provisioned synthetic accounts
 ## Checkpoint 03 integration checks
 
 Run `node --env-file=.env.local tests/integration/checkpoint03.mjs <fixture.json>` on a test project. The ignored fixture JSON needs a 12-character lowercase hexadecimal `run` and three confirmed synthetic accounts (`owner`, `member`, `late`), each with `id`, `email` and `password`. The test covers direct API isolation, invite joining, unchanged historical splits, subset splits, expense versioning and rollback, creator-only mutation, idempotent returns and recalculated balances. Clean up the fixtures afterwards. The browser checklist is in the README.
+
+## Checkpoint 04 integration checks
+
+Run `node --env-file=.env.local tests/integration/checkpoint04.mjs <fixture.json>` with confirmed synthetic `owner`, `member` and `outsider` accounts and a 12-character hexadecimal `run`. Each account has `id`, `email`, and `password`. The script covers owner upserts, period isolation, member reads, outsider and anonymous denial, protected table writes and validation. Clean up synthetic groups and users afterwards.
+
+The Vitest suites cover the civil Gregorian calendar, timezone cutoffs, integer rounding, invalid data and overflow, comparison and forecasting, return exclusion, private context filtering, mock mode and a fake HTTP transport. Live AI calls are outside this checkpoint.

@@ -43,5 +43,14 @@ Open owner decisions are tracked in [D03](DECISIONS.md).
 - [x] SF-06 foundation. Verify real totals, balances, members, recent expenses and the payer chart in the overview.
 - [ ] Hand off the SF-04/SF-06 interface for design review when developer B joins.
 - [ ] Complete the hosted email confirmation test when the owner reopens the email setup.
-- [ ] SF-07. Build monthly budget entry, progress and deterministic forecasts.
+- [x] SF-07. Monthly budget entry, progress and deterministic forecasts are verified in Checkpoint 04.
 - [ ] SF-08/SF-09. Select the AI provider and build the analytics and reminder flows after the core work.
+
+## Checkpoint 04 — Budget & Analytics
+
+- [x] Match the four baseline migrations and apply the fifth budget migration. Verify owner upserts, period isolation, member reads, outsider denial and integer constraints in cloud Supabase.
+- [x] Verify budget and trend on desktop and mobile, threshold and exceeded states, historical periods, comparisons and exclusion of recorded returns.
+- [x] Verify day boundaries and time zones, leap years, rounding, overflow and insufficient data in unit tests. Verify the aggregate AI contract, offline mock and server adapter with a fake transport.
+- [ ] Confirm the permitted provider endpoint, model, quota and data terms when institutional access becomes available.
+- [ ] SF-08. Integrate the server-side request flow with authorization and shared quotas. Keep deterministic analytics available when the provider fails.
+- [ ] SF-09. Add the recommendation and editable reminder screens, then hand off the interface for design review.

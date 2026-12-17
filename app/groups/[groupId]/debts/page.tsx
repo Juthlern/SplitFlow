@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { ActionForm } from "@/components/action-form";
 import { editRubles, money } from "@/lib/domain/money";
 import { getLedger, groupDebts } from "@/lib/supabase/ledger";
+import { reportingCalendar } from "@/lib/reporting-calendar";
 import { recordSettlement } from "../../finance-actions";
 
 export default async function DebtsPage({ params, searchParams }: {
@@ -20,7 +21,7 @@ export default async function DebtsPage({ params, searchParams }: {
   );
   const other = members.find(({ id }) => id !== userId);
   const requestId = randomUUID();
-  const today = new Date().toISOString().slice(0, 10);
+  const { today } = reportingCalendar();
 
   return (
     <div className="screen">
