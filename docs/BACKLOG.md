@@ -73,3 +73,15 @@ Open owner decisions are tracked in [D03](DECISIONS.md).
 - [ ] Obtain approval for a Vercel import, confirm the owner can deploy on Hobby and set the canonical URL plus exact Auth callback.
 - [ ] Verify delivery to a controlled test inbox before opening hosted registration for the pilot.
 - [ ] Verify institutional access, TLS and provider egress before enabling live AI on a deployment. Start the pilot preparation with mock mode.
+
+## Checkpoint 06B — Production and authentication
+
+- [x] Confirm Vercel deployment succeeded for baseline `8a4317d`. Owner confirmed the production URL; public landing, login and signup return HTTP 200, guest groups redirect to login and guest insights return 401.
+- [x] Verify Supabase Auth email enabled, signup enabled and automatic email confirmation disabled. All 13 application tables have RLS; Advisor reports five informational private-table notices.
+- [ ] Correct Production `APP_ORIGIN` to `https://split-flow-zeta.vercel.app` and redeploy. The current callback redirects to the wrong host.
+- [ ] Configure exact Auth URLs and free SMTP using the dedicated sender. Verify delivery and confirmation in the controlled Gmail inbox.
+- [ ] Run authenticated Production flows with disposable synthetic groups and accounts, including mock AI, isolation and mobile screens. Verify external access from a network without VPN.
+- [x] Prepare the ten-participant pilot protocol and feedback form in [TEST_PLAN.md](TEST_PLAN.md#checkpoint-06b--production-and-pilot).
+- [ ] Obtain institutional live AI credentials, verified TLS chain and runtime egress before enabling GigaChat in Production.
+
+SF-03 and SF-10 remain open pending their acceptance checks.

@@ -4,6 +4,8 @@
 
 ## Локальный запуск
 
+Адрес Production — [split-flow-zeta.vercel.app](https://split-flow-zeta.vercel.app). Публичные страницы проверены, доставка и подтверждение email ожидают настройки отправителя и исправления `APP_ORIGIN` в Vercel. Статус и сценарий пилота находятся в [тест-плане](docs/TEST_PLAN.md#checkpoint-06b--production-and-pilot).
+
 Нужны Node.js 24 и npm. Установите зависимости по `package-lock.json` и запустите сервер разработки.
 
 ```powershell
