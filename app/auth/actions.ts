@@ -3,8 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { FormState } from "@/lib/forms";
-import { getAppOrigin, getSupabaseConfig } from "@/lib/supabase/config";
-import { createClient } from "@/lib/supabase/server";
+import { getAppOrigin, getSupabaseConfig } from "../../lib/supabase/config";
+import { createClient } from "../../lib/supabase/server";
 
 const credentials = z.object({
   email: z.string().trim().max(254).pipe(z.email()),
@@ -63,6 +63,33 @@ export async function signUp(_state: FormState, formData: FormData): Promise<For
   if (error && error.code !== "user_already_exists") return authError(error.code);
   if (data.session) redirect("/groups");
   return { message: "Если регистрация доступна для этого адреса, проверьте почту и подтвердите email." };
+}
+
+export async function signInWithGoogle(): Promise<FormState> {
+  const config = getSupabaseConfig();
+  if (!config) return { error: "Подключение Supabase ещё не настроено." };
+  const failure = { error: "Не удалось начать вход через Google. Попробуйте позже." };
+  let authorizationUrl: URL;
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: new URL("/auth/callback", getAppOrigin()).toString(),
+        scopes: "openid email profile",
+        queryParams: { access_type: "online" },
+      },
+    });
+    if (error || !data.url) return failure;
+    authorizationUrl = new URL(data.url);
+    const endpoint = new URL("/auth/v1/authorize", config.url);
+    if (authorizationUrl.origin !== endpoint.origin || authorizationUrl.pathname !== endpoint.pathname) {
+      return failure;
+    }
+  } catch {
+    return failure;
+  }
+  redirect(authorizationUrl.toString());
 }
 
 export async function signOut(): Promise<FormState> {

@@ -45,7 +45,7 @@ Unit tests exercise all three prompt tones, literal placeholder substitution, re
 
 Observed at [Production](https://split-flow-zeta.vercel.app) on 2026-12-19: landing, registration and login returned HTTP 200; anonymous `/groups` returned 307 to `/login`; anonymous POST to `/api/insights` returned 401. Browser console showed no warnings or errors on public pages. The invalid confirmation callback returned 307 to the wrong origin (`https://split-flow.vercel.app/login?notice=confirmation`), whose login page returned 404. Correct the Production environment and redeploy before testing real email. Public Supabase Auth settings report email and registration enabled, automatic confirmation disabled. Database checks found zero user/group records and 13 RLS-enabled tables. Authenticated Production and mobile group testing are pending.
 
-Proposed free pilot sender: a dedicated Gmail account with two-step verification and an app password, using `smtp.gmail.com:587` (STARTTLS). Use the sender's full address as the SMTP username and From address. Store the app password in a password manager and Supabase SMTP settings. Owner must verify the sender and configure the exact Production and local callbacks. Check the email rate limit before the pilot. Verify a fresh signup and confirmation in the controlled inbox before inviting testers. [Google app passwords](https://support.google.com/accounts/answer/185833) · [Gmail limits](https://support.google.com/mail/answer/22839) · [Supabase SMTP setup](https://supabase.com/docs/guides/auth/auth-smtp).
+Recheck: Production `/auth/confirm` now returns 307 to the correct origin. Owner deferred SMTP because a dedicated sender is unavailable and chose Google OAuth for the pilot. The email/password delivery test remains open.
 
 ### Сценарий пилота
 
@@ -53,7 +53,7 @@ Proposed free pilot sender: a dedicated Gmail account with two-step verification
 
 | Задание | Проверяемый результат | Целевое время |
 |---|---|---|
-| Регистрация и вход | Письмо получено, ссылка открывает нужный домен, вход успешен | 5 мин |
+| Регистрация и вход | Вход через Google успешен, callback открывает нужный домен и страницу групп, профиль создан | 5 мин |
 | Создание/вступление | Владелец создаёт группу, участник вступает, видны оба | 3 мин |
 | Расход | 300 ₽ на двоих, доли по 150 ₽; затем изменить сумму на 400 ₽, отдельно создать и удалить второй расход | 4 мин |
 | Долг и возврат | Долг 200 ₽, после учёта 50 ₽ остаток 150 ₽ | 2 мин |
@@ -61,7 +61,7 @@ Proposed free pilot sender: a dedicated Gmail account with two-step verification
 | AI | Видна маркировка mock, подготовлено и скопировано редактируемое напоминание | 3 мин |
 | Изоляция | Посторонний участник не видит чужую группу даже по прямой ссылке | 1 мин |
 
-Целевые критерии пилота: не менее 10 завершённых сессий, не менее 90% успешно выполненных заданий без подсказки, 100% верных контрольных денежных расчётов и отказов в чужом доступе. Успех регистрации оценивается по фактической доставке и подтверждению, не по нажатию кнопки. Прогноз проверяется при достаточной истории; иначе ожидается сообщение о недостатке данных. Любой дефект изоляции блокирует дальнейший пилот.
+Целевые критерии пилота: не менее 10 завершённых сессий, не менее 90% успешно выполненных заданий без подсказки, 100% верных контрольных денежных расчётов и отказов в чужом доступе. Успех Google OAuth оценивается по фактическому созданию сессии и открытию защищённой страницы. Доставку и подтверждение email/password проверить отдельно после настройки SMTP. Прогноз проверяется при достаточной истории; иначе ожидается сообщение о недостатке данных. Любой дефект изоляции блокирует дальнейший пилот.
 
 ### Форма обратной связи
 
@@ -74,3 +74,11 @@ Proposed free pilot sender: a dedicated Gmail account with two-step verification
 5. Что оказалось непонятным или мешало? Что хотелось бы улучшить?
 
 Хранить результаты по кодам участников, исключить email и реальные расходы из отчёта. Зафиксировать дефект, шаги воспроизведения, серьёзность и итог повторного теста. Это план пилота, фактические пользовательские сессии ещё не проводились.
+
+### Google OAuth verification
+
+Automated tests use the real installed SSR client's PKCE challenge and cookie handling with a mocked HTTP transport. They verify the code/verifier match, persisted Supabase session, removal of Google provider tokens, missing verifier on replay, fixed callback destinations, cancellation, invalid parameters, expired codes and transport failures. A disposable PostgreSQL 18 instance with minimal Supabase Auth role/function fixtures successfully applied the seven existing migrations and the new profile migration. Synthetic users exercised Google name selection, fallback and length, unchanged existing email profile, creation/joining of a group and cross-group RLS denial. This is a local SQL test with synthetic identities, not a live Google signup.
+
+Verification results: lint, typecheck, 119 unit tests and production build passed. Local production HTTP smoke verified both Google and password forms on `/login` and `/register` (200), missing/cancelled/unverifiable OAuth callback redirects (307 to the configured origin with no-store and no-referrer) and protected `/groups` redirect (307 to login).
+
+After the owner configures Google, apply the migration with approval, deploy the reviewed app and run the live browser checklist in [GOOGLE_OAUTH.md](GOOGLE_OAUTH.md#3-развёртывание-и-проверка). Verify a controlled account first, then two independent identities and a mobile session. Record actual results before SF-03/SF-10 acceptance.

@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseConfig } from "@/lib/supabase/config";
+import { withoutProviderTokens } from "@/lib/supabase/auth-transport";
 
 export async function proxy(request: NextRequest) {
   const config = getSupabaseConfig();
@@ -8,6 +9,7 @@ export async function proxy(request: NextRequest) {
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(config.url, config.key, {
+    global: { fetch: withoutProviderTokens(config.url) },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(cookies, headers) {

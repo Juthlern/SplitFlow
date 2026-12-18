@@ -78,10 +78,19 @@ Open owner decisions are tracked in [D03](DECISIONS.md).
 
 - [x] Confirm Vercel deployment succeeded for baseline `8a4317d`. Owner confirmed the production URL; public landing, login and signup return HTTP 200, guest groups redirect to login and guest insights return 401.
 - [x] Verify Supabase Auth email enabled, signup enabled and automatic email confirmation disabled. All 13 application tables have RLS; Advisor reports five informational private-table notices.
-- [ ] Correct Production `APP_ORIGIN` to `https://split-flow-zeta.vercel.app` and redeploy. The current callback redirects to the wrong host.
-- [ ] Configure exact Auth URLs and free SMTP using the dedicated sender. Verify delivery and confirmation in the controlled Gmail inbox.
+- [x] Correct Production `APP_ORIGIN` to `https://split-flow-zeta.vercel.app` and redeploy. Verified 307 redirect from the existing confirmation callback to the correct production origin.
+- [ ] SMTP deferred by owner. Configure an approved sender later and verify actual email signup delivery and confirmation.
 - [ ] Run authenticated Production flows with disposable synthetic groups and accounts, including mock AI, isolation and mobile screens. Verify external access from a network without VPN.
 - [x] Prepare the ten-participant pilot protocol and feedback form in [TEST_PLAN.md](TEST_PLAN.md#checkpoint-06b--production-and-pilot).
 - [ ] Obtain institutional live AI credentials, verified TLS chain and runtime egress before enabling GigaChat in Production.
 
 SF-03 and SF-10 remain open pending their acceptance checks.
+
+### Google OAuth — pilot authorization
+
+- [x] Implement the server OAuth action and callback on both Auth pages, fixed redirect origin, generic errors and removal of Google provider tokens before session persistence.
+- [x] Test profile trigger migration locally with the prior seven migrations, Google and email profiles, group membership and RLS across isolated users in a disposable PostgreSQL cluster.
+- [x] Pass 119 unit tests, lint, typecheck and production build. Smoke-test both Auth forms and the fixed OAuth failure redirect on a local production server.
+- [ ] Owner creates Google Cloud OAuth client in Testing, configures Supabase Google provider and registers exact OAuth callback URLs using [the setup guide](GOOGLE_OAUTH.md).
+- [ ] Obtain approval to apply migration and deploy the reviewed feature.
+- [ ] Verify real Google sign-in, cancellation, repeat login, two isolated sessions and mobile Production flow; then begin the ten-participant pilot.

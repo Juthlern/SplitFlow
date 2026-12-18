@@ -26,4 +26,4 @@
 3. Выполните `npm run lint`, `npm run typecheck`, `npm test` и `npm run build`. Отправьте рабочую ветку и откройте черновик pull request в `main`. Укажите проверенные сценарии и открытые вопросы в описании.
 4. Проверьте результат GitHub Actions вместе с ревьюером. Интеграцию с Vercel и тестирование внешнего URL координирует владелец проекта. [Условия Vercel Hobby для приватного репозитория](https://vercel.com/docs/deployments/troubleshoot-project-collaboration)
 
-Production доступен по адресу [split-flow-zeta.vercel.app](https://split-flow-zeta.vercel.app). До завершения почтовой настройки используйте согласованные тестовые аккаунты. План пилота и критерии приёмки описаны в [TEST_PLAN.md](TEST_PLAN.md#checkpoint-06b--production-and-pilot).
+Production доступен по адресу [split-flow-zeta.vercel.app](https://split-flow-zeta.vercel.app). Для пилота предусмотрен [Google OAuth](GOOGLE_OAUTH.md), который владелец должен настроить и проверить. До этого используйте согласованные тестовые аккаунты. План пилота и критерии приёмки описаны в [TEST_PLAN.md](TEST_PLAN.md#checkpoint-06b--production-and-pilot).
