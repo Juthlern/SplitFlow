@@ -31,11 +31,11 @@ const errorMessages: Record<string, string> = {
 function authError(code?: string): FormState {
   return { error: code && Object.hasOwn(errorMessages, code)
     ? errorMessages[code]
-    : `Не удалось выполнить запрос${code ? ` (код: ${code})` : ""}. Проверьте настройки Supabase и повторите попытку.` };
+    : "Не удалось выполнить запрос. Повторите попытку позже." };
 }
 
 function connectionError(): FormState {
-  return { error: "Не удалось связаться с сервером авторизации. Проверьте интернет и настройки Supabase." };
+  return { error: "Не удалось связаться с сервером авторизации. Проверьте подключение к интернету и повторите попытку." };
 }
 
 export async function signIn(_state: FormState, formData: FormData): Promise<FormState> {
@@ -76,7 +76,7 @@ export async function signUp(_state: FormState, formData: FormData): Promise<For
   }
   if (result.error && result.error.code !== "user_already_exists") return authError(result.error.code);
   if (result.data.session) redirect("/groups");
-  return { message: "Регистрация почти завершена. Откройте письмо от Supabase, нажмите ссылку подтверждения и затем войдите в SplitFlow. Если письма нет, проверьте папку «Спам»." };
+  return { message: "Если регистрация доступна для этого адреса, откройте письмо от Supabase, нажмите ссылку подтверждения и затем войдите в SplitFlow. Если письма нет, проверьте папку «Спам»." };
 }
 
 export async function signInWithGoogle(): Promise<FormState> {

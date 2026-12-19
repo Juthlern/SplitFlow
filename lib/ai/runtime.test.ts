@@ -25,6 +25,7 @@ const data = {
 
 function liveMode() {
   vi.stubEnv("AI_PROVIDER", "gigachat");
+  vi.stubEnv("AI_ALLOW_ALL_GROUPS", "false");
   vi.stubEnv("AI_ALLOWED_GROUP_IDS", groupId);
   vi.stubEnv("AI_RUNTIME_KEY", "b".repeat(64));
 }
@@ -94,6 +95,17 @@ describe("reminder runtime", () => {
     mocks.rpc.mockResolvedValueOnce({ data: { status: "quota" } });
     expect(await refreshInsight({ ...data, groupId: otherGroup })).toMatchObject({ source: "statistics" });
     expect(mocks.rpc).toHaveBeenCalledWith("ai_reserve", expect.objectContaining({ p_group_id: otherGroup }));
+  });
+
+  it("requires the runtime key even when the all-groups switch is enabled", async () => {
+    liveMode();
+    vi.stubEnv("AI_ALLOW_ALL_GROUPS", "true");
+    vi.stubEnv("AI_RUNTIME_KEY", "");
+    expect(await refreshInsight(data)).toMatchObject({ source: "statistics" });
+    expect((await generateReminder(groupId, "neutral", "Демо", 101)).source).toBe("template");
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.summarize).not.toHaveBeenCalled();
+    expect(mocks.draftReminder).not.toHaveBeenCalled();
   });
 });
 

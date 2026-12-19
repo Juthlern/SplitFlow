@@ -128,3 +128,11 @@ SF-03 and SF-10 remain open pending their acceptance checks.
 - [x] Publish and review Checkpoint 07; PR #14 merged in `465e3e2`. Developer B has confirmed Write access.
 - [x] Review incoming invitation copy change `34ca12a`, fix status markup and fallback feedback, verify release code, cloud schema compatibility and local regression. Record the owner release verification in [TEST_PLAN.md](TEST_PLAN.md#production-release-verification--main-after-34ca12a).
 - [ ] Complete external Production acceptance (SF-10), including sign-in and group flow from a tester's no-VPN network.
+
+## Checkpoint 09 — Production GigaChat
+
+- [x] Review incoming commits `543c349` and `22272b1`, preserve their authorship and confirm compatibility with the deployed AI RPC and RLS.
+- [x] Prepare the isolated GigaChat TLS adapter, a separate local Production key and matching SQL. Document [configuration, approval and rollback](PRODUCTION_GIGACHAT.md).
+- [ ] Confirm Vercel runtime connectivity to both endpoints using a credential-free Preview.
+- [ ] Owner selects one synthetic group, confirms approved live credentials and authorizes Production deployment and key rotation.
+- [ ] Verify actual Production analysis, cache, reminder source, isolation and fallback. Keep public pilot and email/Google acceptance open.

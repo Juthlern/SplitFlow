@@ -56,6 +56,8 @@ npm run dev
 
 Личный Freemium-ключ используется только для контролируемых тестов с синтетическими данными. Для публичного многопользовательского использования нужно согласовать доступ и условия. [Тарифы GigaChat API](https://developers.sber.ru/docs/ru/gigachat/tariffs/individual-tariffs) · [Квоты GigaChat](https://developers.sber.ru/docs/ru/gigachat/limitations)
 
+Подготовка ограниченного Production AI, отдельного ключа квот, TLS и сценариев проверки описана в [Checkpoint 09](docs/PRODUCTION_GIGACHAT.md).
+
 ## Проверки перед pull request
 
 ```powershell

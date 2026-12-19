@@ -70,6 +70,33 @@ describe("Google sign-in action", () => {
     expect(mocks.redirect).toHaveBeenCalledExactlyOnceWith(authorizationUrl);
   });
 
+  it("uses the same confirmation guidance for a new and an existing email address", async () => {
+    const form = new FormData();
+    form.set("email", "synthetic@example.org");
+    form.set("password", "synthetic-password");
+    form.set("displayName", "Синтетический участник");
+    mocks.signUp.mockReset()
+      .mockResolvedValueOnce({ data: { session: null }, error: null })
+      .mockResolvedValueOnce({ data: { session: null }, error: { code: "user_already_exists" } });
+    const registered = await signUp({}, form);
+    expect(await signUp({}, form)).toEqual(registered);
+    expect(registered.message).toMatch(/Если регистрация доступна/);
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("handles password Auth network failures and unknown errors without exposing internals", async () => {
+    const form = new FormData();
+    form.set("email", "synthetic@example.org");
+    form.set("password", "synthetic-password");
+    form.set("displayName", "Синтетический участник");
+    mocks.signInWithPassword.mockReset().mockRejectedValueOnce(new Error("internal details"));
+    mocks.signUp.mockReset().mockRejectedValueOnce(new Error("internal details"));
+    expect(await signIn({}, form)).toEqual(await signUp({}, form));
+    mocks.signUp.mockResolvedValueOnce({ data: { session: null }, error: { code: "internal_details" } });
+    expect(await signUp({}, form)).toEqual({ error: "Не удалось выполнить запрос. Повторите попытку позже." });
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
   it.each(["https://untrusted.example.org/auth/v1/authorize", projectUrl + "/other", "malformed-url"])(
     "rejects an invalid authorization endpoint: %s", async (url) => {
       mocks.signInWithOAuth.mockResolvedValue({ data: { url }, error: null });

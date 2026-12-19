@@ -2,6 +2,7 @@ import "server-only";
 
 import type { AnalyticsContext } from "./context";
 import { GigaChatProvider, gigaBaseURL, personalOAuthURL } from "./gigachat";
+import { gigaChatTransport } from "./gigachat-tls";
 import { MockProvider, withRequestLimit, type AIProvider, type AIResult } from "./provider";
 import { completionURL, requestCompletion } from "./transport";
 
@@ -43,7 +44,7 @@ export function configuredAIProvider(env: Readonly<Record<string, string | undef
           model: env.GIGACHAT_MODEL ?? "GigaChat-2",
           authorizationKey: env.GIGACHAT_AUTHORIZATION_KEY ?? "",
           scope: env.GIGACHAT_SCOPE ?? "GIGACHAT_API_PERS", timeoutMs,
-        });
+        }, gigaChatTransport(env.GIGACHAT_CA_PEM));
         break;
       case "openai-compatible":
       case "ollama":

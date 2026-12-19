@@ -103,3 +103,23 @@ The incoming main history includes the merged defense PR #14 (`465e3e2`) and dev
 - Hosted Supabase read-only verification found the seven expected applied migration versions and 13 application tables with RLS enabled. All 13 public RPC signatures required by the app exist with authenticated execution and anonymous denial. All 11 Auth accounts have profiles; authenticated clients cannot read the invite hash, and anonymous clients cannot read groups. The eighth repository migration (`20261219010000_checkpoint06b_google_profile.sql`) only changes the profile display-name trigger for future Google users and is pending owner approval. It is not required for the currently enabled email/password flow. No hosted migrations or data writes were performed.
 - Security Advisor returned the five existing intentional private-table informational findings and one warning for leaked password protection. Settings were left as configured.
 - The prior GitHub CI for `34ca12a` succeeded, while Vercel reported that deployment was blocked. The owner release commit preserves the incoming commit and merge authorship; it records this verification and triggers the configured main-branch Production integration. Final CI and deployment results are tracked on the release commit in GitHub/Vercel. Hosted SMTP, real Google OAuth and no-VPN user acceptance remain open.
+
+## Checkpoint 09 — Production GigaChat preparation
+
+- Reviewed `543c349` and `22272b1`. The all-groups switch requires an explicit
+  true value and a runtime key. Password Auth retains confirmation-based signup,
+  generic unknown-error feedback and identical guidance for new and existing
+  email addresses. Additional tests cover the allowlist, key requirement and Auth failures.
+- Local lint, typecheck, 132 tests in 12 files and production build passed in mock mode.
+  TLS tests cover scoped trust, official HTTPS origin checks, redirect refusal and malformed CA.
+- Read-only hosted Supabase inspection confirmed seven migrations, all 13 tables
+  with RLS and anonymous reads denied, and the authenticated-only AI RPCs.
+  The five internal tables are closed to authenticated SELECT. There is one runtime
+  key slot, zero active leases and zero AI reservations today at inspection time.
+  Advisor: five expected private-table INFO and one existing leaked-password WARN.
+- Local Node HTTPS probe with the official CA bundle returned OAuth 405 and
+  API 401. No Authorization header, OAuth issuance or inference was used.
+  Production key and matching digest SQL prepared locally and ignored by Git.
+- Production is unchanged. The eighth Google profile migration, approved
+  synthetic group, GigaChat credential, owner approval and live smoke are pending.
+  See [the configuration and acceptance plan](PRODUCTION_GIGACHAT.md).
