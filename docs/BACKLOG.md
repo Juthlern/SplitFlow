@@ -137,5 +137,6 @@ SF-03 and SF-10 remain open pending their acceptance checks.
 - [x] Owner selects one synthetic group, confirms the personal scope for controlled tests and authorizes Production deployment and key rotation. Restricted configuration and rotation verified.
 - [x] Verify live Production GigaChat analysis, cache hit without quota increment, shared usage counters and reserve-mode analysis/template reminder on synthetic data.
 - [x] Implement privacy-preserving reminder fallback diagnostics and align the prompt with the strict validator. Verify the release locally without model requests.
-- [ ] Deploy the diagnostics release and run one separately approved live reminder. Inspect only the safe fallback event if the template is returned.
+- [x] Deploy the diagnostics release and run one separately approved live reminder. The safe Production event confirms a missing exact name placeholder (`nameCount=0`, `amountCount=1`); the validator returned the template. The shared counter increased exactly once (3 → 4), with no active leases.
+- [ ] Improve the provider output contract so the exact name placeholder is returned reliably while preserving both mandatory placeholder checks. Test locally and obtain separate approval for any subsequent live request.
 - [ ] Verify successful live GigaChat reminder and hosted cross-group isolation. Keep public pilot and email/Google acceptance open.

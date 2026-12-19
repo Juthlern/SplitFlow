@@ -171,6 +171,17 @@ The incoming main history includes the merged defense PR #14 (`465e3e2`) and dev
   the GigaChat source, local substitution, quota release with a null result
   and existing cache behavior. Failed release also falls back to the template.
 - Full local lint, typecheck, 156 tests in 12 files and production build passed
-  with mock provider configuration. No real GigaChat request or Production
-  change was performed. Deployment and one separately approved follow-up
-  reminder are pending. See [diagnostic codes](PRODUCTION_GIGACHAT.md#7-диагностика-напоминаний).
+  with mock provider configuration during preparation. See
+  [diagnostic codes](PRODUCTION_GIGACHAT.md#7-диагностика-напоминаний).
+- Owner-authorized release `527c8fc` was fast-forwarded to main and deployed
+  to the canonical Production domain. GitHub CI and Vercel Ready/Current passed.
+  Exactly one neutral reminder was requested through the authenticated synthetic
+  creditor session. The response was HTTP 200, source template, with the correct
+  local name and debt amount. The one server warning was
+  `{"event":"splitflow.ai.reminder.fallback","reason":"placeholder_count","nameCount":0,"amountCount":1}`.
+  This confirms an omitted exact name placeholder for this completion. Earlier
+  fallback causes remain unknown. No source model text or sensitive values
+  appear in that message. Read-only Supabase checks before and after the
+  approved request showed usage 3 → 4 (4/40 app, 4/5 user), zero active leases,
+  one unchanged analysis cache entry (395 reported tokens). No further live
+  requests were made. Successful live reminder validation remains open.
