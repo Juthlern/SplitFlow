@@ -99,6 +99,11 @@ GET OAuth без авторизации ожидаемо возвращает HT
 и TLS; токен и текст ответа не запрашиваются и не записываются. Успешный OAuth
 и доступ к модели подтверждаются отдельным согласованным smoke-тестом.
 
+Фактическая проверка отдельного Preview завершена: Node v24.24.0, регион
+`iad1`, OAuth HTTP 405, API HTTP 401. TLS включён. Доступ к диагностике
+подтверждён в браузере владельца. Защита Preview сохранена, диагностический
+маршрут существует только во временной ветке.
+
 [Авторизация и актуальный URL GigaChat](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/gigachat-api) ·
 [Node TLS](https://nodejs.org/api/tls.html#tlsgetcacertificatestype) ·
 [Среда Vercel Functions](https://vercel.com/docs/functions/runtimes)

@@ -133,6 +133,6 @@ SF-03 and SF-10 remain open pending their acceptance checks.
 
 - [x] Review incoming commits `543c349` and `22272b1`, preserve their authorship and confirm compatibility with the deployed AI RPC and RLS.
 - [x] Prepare the isolated GigaChat TLS adapter, a separate local Production key and matching SQL. Document [configuration, approval and rollback](PRODUCTION_GIGACHAT.md).
-- [ ] Confirm Vercel runtime connectivity to both endpoints using a credential-free Preview.
+- [x] Confirm Vercel runtime connectivity to both endpoints using a credential-free Preview (Node 24.24.0, iad1; OAuth 405 and API 401 with verified TLS).
 - [ ] Owner selects one synthetic group, confirms approved live credentials and authorizes Production deployment and key rotation.
 - [ ] Verify actual Production analysis, cache, reminder source, isolation and fallback. Keep public pilot and email/Google acceptance open.
