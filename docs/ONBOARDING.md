@@ -1,17 +1,16 @@
 # Подключение второго разработчика
 
-## 1. Доступ и ветка для ревью
+## 1. Доступ и основная ветка
 
 Примите приглашение collaborator с правами Write в приватный [Juthlern/SplitFlow](https://github.com/Juthlern/SplitFlow). Работайте через собственный GitHub-аккаунт. Установите Git, Node.js 24 и npm. Для локального стенда дополнительно нужны PowerShell 7 и Docker Desktop с Linux engine (WSL 2).
 
 ```powershell
 git clone https://github.com/Juthlern/SplitFlow.git
 Set-Location SplitFlow
-git fetch origin
-git switch --track origin/codex/checkpoint-07-defense-readiness
+git switch main
 ```
 
-Это ветка ревью Checkpoint 07, которая содержит также подготовку Google OAuth и автономный Supabase. `main` соответствует действующему развёртыванию и будет обновлён только после решения владельца. Прочитайте [AGENTS.md](../AGENTS.md), [PRD](PRD.md), [архитектуру](TECH.md), [решения](DECISIONS.md) и [бэклог](BACKLOG.md).
+Checkpoint 07 и подготовка Google OAuth объединены в `main` через [PR №14](https://github.com/Juthlern/SplitFlow/pull/14). `main` является веткой Production; перед отправкой изменений в неё требуется согласование владельца. Прочитайте [AGENTS.md](../AGENTS.md), [PRD](PRD.md), [архитектуру](TECH.md), [решения](DECISIONS.md) и [бэклог](BACKLOG.md).
 
 ## 2. Запуск и окружение
 
@@ -56,7 +55,7 @@ git pull --ff-only origin main
 git switch -c codex/sf-XX-korotkoe-nazvanie
 ```
 
-Если задача зависит от Checkpoint 07 до merge, владелец может согласовать отдельную ветку от опубликованной ветки ревью. Координируйте изменения общих компонентов, контрактов и особенно миграций. Историю чужой работы и `main` не переписывайте.
+Координируйте изменения общих компонентов, контрактов и особенно миграций. Историю чужой работы и `main` не переписывайте.
 
 ```powershell
 npm run lint

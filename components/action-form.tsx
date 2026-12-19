@@ -22,10 +22,10 @@ export function ActionForm({
       {state.error && <p role="alert" className="text-sm text-red-800">{state.error}</p>}
       {state.message && <p role="status" className="text-sm">{state.message}</p>}
       {state.inviteCode && (
-        <p role="status" className="text-sm">
-          Скопируйте код приглашения. Он показывается один раз.
-          <CopyInviteCode code={state.inviteCode} />
-        </p>
+        <div role="status" className="text-sm">
+          <p>Скопируйте код приглашения. Он показывается один раз.</p>
+          <CopyInviteCode key={state.inviteCode} code={state.inviteCode} />
+        </div>
       )}
     </form>
   );

@@ -121,8 +121,10 @@ SF-03 and SF-10 remain open pending their acceptance checks.
 | P2 | Живой AI в Production | A | Получен разрешённый учебный доступ GigaChat, проверены TLS, квоты и обезличенный контекст. Есть подтверждённая реальная демонстрация; mock остаётся для защиты. |
 | P2 | Дополнительный Cloud.ru | A | Только после согласования регистрации, квот и Registry подтверждены стоимость и серверный доступ к Supabase. Для текущей защиты используется локальный стенд. |
 
-Ближайшие действия: B принимает приглашение и ревьюит Checkpoint 07; A координирует Google/Supabase и deployment после одобрения; B проверяет UI и готовит материалы пилота; затем совместно выполняются SF-11 и SF-12. SMTP, учебный AI и Cloud.ru не блокируют ревью автономного стенда.
+Ближайшие действия: B проверяет UI и готовит материалы пилота; A координирует Google/Supabase и deployment после одобрения; затем совместно выполняются SF-11 и SF-12. SMTP, учебный AI и Cloud.ru не блокируют работу с автономным стендом.
 
 - [x] Prepare onboarding and proposed responsibilities with explicit acceptance criteria.
 - [x] Make Google OAuth opt-in and verify the ordinary email/password and protected route behavior locally (125 unit tests and production build).
-- [ ] Complete branch publication and draft PR review; B accepts the pending collaborator invitation. Merge requires owner approval.
+- [x] Publish and review Checkpoint 07; PR #14 merged in `465e3e2`. Developer B has confirmed Write access.
+- [x] Review incoming invitation copy change `34ca12a`, fix status markup and fallback feedback, verify release code, cloud schema compatibility and local regression. Record the owner release verification in [TEST_PLAN.md](TEST_PLAN.md#production-release-verification--main-after-34ca12a).
+- [ ] Complete external Production acceptance (SF-10), including sign-in and group flow from a tester's no-VPN network.
