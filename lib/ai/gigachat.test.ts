@@ -114,6 +114,29 @@ describe("GigaChat adapter", () => {
     expect(transport).toHaveBeenCalledTimes(4);
   });
 
+  it.each([
+    ["invalid JSON", () => new Response("{private-response"), "response_format"],
+    ["invalid envelope", () => Response.json({ choices: [] }), "response_format"],
+    ["empty content", () => Response.json({ choices: [{ message: { content: "" } }] }), "response_length"],
+    ["overlong content", () => Response.json({ choices: [{ message: { content: "а".repeat(2001) } }] }), "response_length"],
+    ["overlong body", () => new Response("x".repeat(17_000)), "response_length"],
+    ["truncated completion", () => Response.json({ choices: [{ message: { content: "Тест" }, finish_reason: "length" }] }), "response_length"],
+    ["other incomplete completion", () => Response.json({ choices: [{ message: { content: "Тест" }, finish_reason: "content_filter" }] }), "response_incomplete"],
+  ] as const)("diagnoses %s for reminders while preserving the analysis outcome", async (_label, reply, responseIssue) => {
+    const adapter = new GigaChatProvider(settings, async (url) =>
+      String(url) === settings.oauthURL ? Response.json({ access_token: "fake-access", expires_at: 1_800_000 }) : reply(), () => 0);
+    expect(await adapter.draftReminder("neutral")).toEqual({ status: "unavailable", responseIssue });
+    expect(await adapter.summarize(context)).toEqual({ status: "unavailable" });
+  });
+
+  it("distinguishes provider HTTP errors from malformed reminder responses", async () => {
+    const adapter = new GigaChatProvider(settings, async (url) =>
+      String(url) === settings.oauthURL
+        ? Response.json({ access_token: "fake-access", expires_at: 1_800_000 })
+        : new Response("private response body", { status: 429 }), () => 0);
+    expect(await adapter.draftReminder("business")).toEqual({ status: "rate_limited" });
+  });
+
   it("shares the process rate limit between summaries and reminders", async () => {
     const transport = vi.fn<typeof fetch>(async (url) => String(url) === settings.oauthURL
       ? Response.json({ access_token: "fake-access", expires_at: 1_800_000 })

@@ -89,6 +89,8 @@ The cache holds one validated plan per group for six hours. The key hashes the r
 
 Reminder drafts share the AI request counters and concurrency limit with analysis. Their reservations use a separate fingerprint namespace and release with a null result, leaving the analysis cache untouched. Neither the generated reminder nor the locally substituted name and amount are persisted in the AI store.
 
+Reminder diagnostics emit a server-side `splitflow.ai.reminder.fallback` JSON event with fixed reason codes, an optional provider status/response issue, or numeric text-length and placeholder-count metadata. The transport distinguishes malformed, oversized and incomplete completion responses for reminders. Analysis retains the existing result contract. The strict reminder validator checks both exact placeholders before personalization and rejects additional markup, unexpected characters and currency words. The prompt includes a valid example and explicitly prohibits emoji and Markdown. A failed quota reservation or unsuccessful lease release uses the local template. No raw text, exceptions, amounts, names, credentials or group/user/lease IDs are logged.
+
 Actual smoke test: OAuth and model discovery returned HTTP 200 using the official certificate chain. The direct smoke and the first browser request each returned the same checked GigaChat-2 plan, with `budget` as focus and `slow_down` / `review_category` as recommendations. Each used 411 prompt + 28 completion tokens, for 878 reported tokens in total. The repeat browser request used the cache. After the budget changed, the page showed fresh statistics and the quota-limited refresh stayed in statistical mode.
 
 ## Checkpoint 06A — Vercel readiness

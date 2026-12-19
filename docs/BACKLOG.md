@@ -136,4 +136,6 @@ SF-03 and SF-10 remain open pending their acceptance checks.
 - [x] Confirm Vercel runtime connectivity to both endpoints using a credential-free Preview (Node 24.24.0, iad1; OAuth 405 and API 401 with verified TLS).
 - [x] Owner selects one synthetic group, confirms the personal scope for controlled tests and authorizes Production deployment and key rotation. Restricted configuration and rotation verified.
 - [x] Verify live Production GigaChat analysis, cache hit without quota increment, shared usage counters and reserve-mode analysis/template reminder on synthetic data.
+- [x] Implement privacy-preserving reminder fallback diagnostics and align the prompt with the strict validator. Verify the release locally without model requests.
+- [ ] Deploy the diagnostics release and run one separately approved live reminder. Inspect only the safe fallback event if the template is returned.
 - [ ] Verify successful live GigaChat reminder and hosted cross-group isolation. Keep public pilot and email/Google acceptance open.

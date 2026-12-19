@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GroupLedger } from "../supabase/ledger";
 import type { createClient } from "../supabase/server";
 import { analyzeMonth } from "../domain/analytics";
@@ -30,11 +30,14 @@ function liveMode() {
   vi.stubEnv("AI_RUNTIME_KEY", "b".repeat(64));
 }
 
+beforeEach(() => vi.spyOn(console, "warn").mockImplementation(() => undefined));
+
 afterEach(() => {
   vi.unstubAllEnvs();
   mocks.rpc.mockReset();
   mocks.summarize.mockReset();
   mocks.draftReminder.mockReset();
+  vi.restoreAllMocks();
 });
 
 describe("reminder runtime", () => {
@@ -44,6 +47,9 @@ describe("reminder runtime", () => {
     status: "ok", source: "remote",
     text: JSON.stringify({ template: "[[NAME]], добрый день! Когда вам будет удобно вернуть [[AMOUNT]] за общие расходы?" }),
   };
+  const expectedLog = (diagnostic: object) => JSON.stringify({
+    event: "splitflow.ai.reminder.fallback", ...diagnostic,
+  });
 
   it("reserves shared quota, sends only the tone, fills locally and releases without caching", async () => {
     liveMode();
@@ -62,10 +68,20 @@ describe("reminder runtime", () => {
     });
     expect(mocks.draftReminder).toHaveBeenCalledExactlyOnceWith("business");
     expect(mocks.rpc).toHaveBeenLastCalledWith("ai_finish", finish);
+    expect(console.warn).not.toHaveBeenCalled();
   });
 
-  it.each([{ status: "timeout" }, { ...generated, text: "{}" }, { ...generated, source: "mock" }])(
-    "falls back after an unusable provider result and releases the lease (%j)", async (result) => {
+  it.each([
+    [{ status: "timeout" }, { reason: "provider_error", status: "timeout" }],
+    [{ status: "unavailable", responseIssue: "response_format" }, { reason: "provider_error", status: "unavailable", responseIssue: "response_format" }],
+    [{ status: "unauthorized" }, { reason: "provider_error", status: "unauthorized" }],
+    [{ ...generated, text: "{}" }, { reason: "response_format" }],
+    [{ ...generated, text: "Да" }, { reason: "text_length", stage: "template", length: 2 }],
+    [{ ...generated, text: "[[NAME]], верните часть общих расходов." }, { reason: "placeholder_count", nameCount: 1, amountCount: 0 }],
+    [{ ...generated, text: "[[NAME]], верните [[AMOUNT]] за общие расходы. 🙂" }, { reason: "invalid_characters" }],
+    [{ ...generated, source: "mock" }, { reason: "provider_non_remote" }],
+  ])(
+    "falls back with a fixed diagnostic and releases the lease (%j)", async (result, diagnostic) => {
       liveMode();
       mocks.rpc.mockResolvedValueOnce({ data: { status: "reserved", leaseId } }).mockResolvedValueOnce({ data: true });
       mocks.draftReminder.mockResolvedValueOnce(result);
@@ -73,6 +89,7 @@ describe("reminder runtime", () => {
         source: "template", text: expect.stringContaining("1,01 ₽"),
       });
       expect(mocks.rpc).toHaveBeenLastCalledWith("ai_finish", finish);
+      expect(console.warn).toHaveBeenCalledExactlyOnceWith(expectedLog(diagnostic));
     },
   );
 
@@ -80,12 +97,68 @@ describe("reminder runtime", () => {
     liveMode();
     expect((await generateReminder("another", "neutral", "Демо", 101)).source).toBe("template");
     expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith(expectedLog({ reason: "mode_not_enabled" }));
     for (const status of ["quota", "busy"]) {
       mocks.rpc.mockResolvedValueOnce({ data: { status } });
       expect((await generateReminder(groupId, "neutral", "Демо", 101)).source).toBe("template");
+      expect(console.warn).toHaveBeenLastCalledWith(expectedLog({ reason: "quota_blocked", status }));
     }
     expect(mocks.draftReminder).not.toHaveBeenCalled();
     expect(mocks.rpc).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports quota storage errors without logging the database error or calling the model", async () => {
+    liveMode();
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "private-db-details" } });
+    expect((await generateReminder(groupId, "neutral", "Демо", 101)).source).toBe("template");
+    mocks.rpc.mockRejectedValueOnce(new Error("private-transport-details"));
+    expect((await generateReminder(groupId, "neutral", "Демо", 101)).source).toBe("template");
+    expect(mocks.draftReminder).not.toHaveBeenCalled();
+    expect(console.warn).toHaveBeenCalledTimes(2);
+    expect(console.warn).toHaveBeenNthCalledWith(1, expectedLog({ reason: "quota_reserve_error" }));
+    expect(console.warn).toHaveBeenNthCalledWith(2, expectedLog({ reason: "quota_reserve_error" }));
+  });
+
+  it("releases a reservation even when the provider throws, without logging its exception", async () => {
+    liveMode();
+    mocks.rpc.mockResolvedValueOnce({ data: { status: "reserved", leaseId } }).mockResolvedValueOnce({ data: true });
+    mocks.draftReminder.mockRejectedValueOnce(new Error("private-request-content"));
+    expect((await generateReminder(groupId, "neutral", "Демо", 101)).source).toBe("template");
+    expect(mocks.rpc).toHaveBeenLastCalledWith("ai_finish", finish);
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith(expectedLog({ reason: "provider_exception" }));
+  });
+
+  it.each([{ data: false }, { data: null, error: { message: "private-db-details" } }])(
+    "fails closed and diagnoses an unsuccessful lease release (%j)", async (response) => {
+      liveMode();
+      mocks.rpc.mockResolvedValueOnce({ data: { status: "reserved", leaseId } }).mockResolvedValueOnce(response);
+      mocks.draftReminder.mockResolvedValueOnce(generated);
+      expect((await generateReminder(groupId, "neutral", "Демо", 101)).source).toBe("template");
+      expect(mocks.rpc).toHaveBeenLastCalledWith("ai_finish", finish);
+      expect(console.warn).toHaveBeenCalledExactlyOnceWith(expectedLog({ reason: "quota_release_error" }));
+    },
+  );
+
+  it("diagnoses a rejected lease completion without exposing the exception", async () => {
+    liveMode();
+    mocks.rpc.mockResolvedValueOnce({ data: { status: "reserved", leaseId } }).mockRejectedValueOnce(new Error("private-db-details"));
+    mocks.draftReminder.mockResolvedValueOnce(generated);
+    expect((await generateReminder(groupId, "neutral", "Демо", 101)).source).toBe("template");
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith(expectedLog({ reason: "quota_release_error" }));
+  });
+
+  it("never logs raw model text, personalized values, IDs or runtime secrets", async () => {
+    liveMode();
+    const raw = "[[NAME]], верните [[AMOUNT]]. test-secret@example.invalid";
+    mocks.rpc.mockResolvedValueOnce({ data: { status: "reserved", leaseId } }).mockResolvedValueOnce({ data: true });
+    mocks.draftReminder.mockResolvedValueOnce({ ...generated, text: raw });
+    const result = await generateReminder(groupId, "neutral", "Синтетическое Имя", 123456);
+    expect(result.source).toBe("template");
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith(expectedLog({ reason: "invalid_characters" }));
+    const logged = JSON.stringify(vi.mocked(console.warn).mock.calls);
+    for (const secret of [raw, "test-secret", "Синтетическое Имя", "123456", groupId, leaseId, "b".repeat(64)]) {
+      expect(logged).not.toContain(secret);
+    }
   });
 
   it("can enable the provider for every group with an explicit owner setting", async () => {

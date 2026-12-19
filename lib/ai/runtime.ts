@@ -8,11 +8,11 @@ import { analyzeLedger } from "../supabase/budget-analytics";
 import { reportingCalendar } from "../reporting-calendar";
 import {
   insightView, personalizedReminder, reminderText,
-  type InsightSource, type InsightView, type ReminderDraft, type ReminderTone,
+  type InsightSource, type InsightView, type ReminderDraft, type ReminderTone, type ReminderValidationFailure,
 } from "./assistant";
 import { buildAnalyticsContext, type AnalyticsContext } from "./context";
 import { checkedPlan } from "./insights";
-import type { AIProvider } from "./provider";
+import type { AIFailureStatus, AIProvider, AIResponseIssue } from "./provider";
 import { configuredAIProvider } from "./server";
 
 type Reading = { groupId: string; context: AnalyticsContext; fingerprint: string };
@@ -102,32 +102,59 @@ async function reserveAi(groupId: string, fingerprint: string, source: InsightSo
   return error || !parsed.success ? null : { client, reservation: parsed.data };
 }
 
+type ReminderDiagnostic = ReminderValidationFailure
+  | { reason: "provider_error"; status: AIFailureStatus; responseIssue?: AIResponseIssue }
+  | { reason: "quota_blocked"; status: "quota" | "busy" | "cached" }
+  | { reason: "mode_not_enabled" | "provider_not_configured" | "provider_non_remote"
+      | "provider_exception" | "quota_reserve_error" | "quota_release_error" };
+
 export async function generateReminder(
   groupId: string, tone: ReminderTone, name: string, amountMinor: number,
 ): Promise<ReminderDraft> {
-  const fallback: ReminderDraft = { text: reminderText(name, amountMinor, tone), source: "template" };
-  if (insightMode(groupId) !== "gigachat") return fallback;
+  const template: ReminderDraft = { text: reminderText(name, amountMinor, tone), source: "template" };
+  const fallback = (diagnostic: ReminderDiagnostic) => {
+    // Closed diagnostic codes and validation counters only. Never log model text,
+    // exceptions, group/user/lease IDs, headers or personalized data.
+    console.warn(JSON.stringify({ event: "splitflow.ai.reminder.fallback", ...diagnostic }));
+    return template;
+  };
+  if (insightMode(groupId) !== "gigachat") return fallback({ reason: "mode_not_enabled" });
   const adapter = provider ??= configuredAIProvider();
-  if (!adapter.draftReminder) return fallback;
+  if (!adapter.draftReminder) return fallback({ reason: "provider_not_configured" });
 
+  // Share quotas and concurrency with analyses, without persisting reminders in their cache.
+  const fingerprint = createHash("sha256").update(`splitflow-reminder-v1:${tone}`).digest("hex");
+  const slot = await reserveAi(groupId, fingerprint, "gigachat").catch(() => null);
+  if (!slot) return fallback({ reason: "quota_reserve_error" });
+  if (slot.reservation.status !== "reserved") {
+    return fallback({ reason: "quota_blocked", status: slot.reservation.status });
+  }
+
+  let outcome: { ok: true; text: string } | { ok: false; diagnostic: ReminderDiagnostic };
   try {
-    // Share quotas and concurrency with analyses, without persisting reminders in their cache.
-    const fingerprint = createHash("sha256").update(`splitflow-reminder-v1:${tone}`).digest("hex");
-    const slot = await reserveAi(groupId, fingerprint, "gigachat");
-    if (!slot || slot.reservation.status !== "reserved") return fallback;
-    try {
-      const result = await adapter.draftReminder(tone);
-      if (result.status !== "ok" || result.source !== "remote") return fallback;
-      const text = personalizedReminder(result.text, name, amountMinor);
-      return text ? { text, source: "gigachat" } : fallback;
-    } finally {
-      await slot.client.rpc("ai_finish", {
-        p_group_id: groupId, p_lease_id: slot.reservation.leaseId, p_result: null,
-      });
+    const result = await adapter.draftReminder(tone);
+    if (result.status !== "ok") {
+      outcome = { ok: false, diagnostic: {
+        reason: "provider_error", status: result.status, responseIssue: result.responseIssue,
+      } };
+    } else if (result.source !== "remote") {
+      outcome = { ok: false, diagnostic: { reason: "provider_non_remote" } };
+    } else {
+      outcome = personalizedReminder(result.text, name, amountMinor);
     }
   } catch {
-    return fallback;
+    outcome = { ok: false, diagnostic: { reason: "provider_exception" } };
   }
+
+  try {
+    const finished = await slot.client.rpc("ai_finish", {
+      p_group_id: groupId, p_lease_id: slot.reservation.leaseId, p_result: null,
+    });
+    if (finished.error || finished.data !== true) return fallback({ reason: "quota_release_error" });
+  } catch {
+    return fallback({ reason: "quota_release_error" });
+  }
+  return outcome.ok ? { text: outcome.text, source: "gigachat" } : fallback(outcome.diagnostic);
 }
 
 export async function refreshInsight(reading: Reading): Promise<InsightView> {

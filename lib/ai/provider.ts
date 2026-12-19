@@ -3,9 +3,11 @@ import { statisticalPlan } from "./insights";
 import { reminderTone, type ReminderTone } from "./assistant";
 
 export type AIUsage = { promptTokens?: number; completionTokens?: number; totalTokens?: number };
+export type AIFailureStatus = "unavailable" | "timeout" | "rate_limited" | "invalid_context" | "unauthorized";
+export type AIResponseIssue = "response_format" | "response_length" | "response_incomplete";
 export type AIResult =
   | { status: "ok"; source: "mock" | "remote"; text: string; usage?: AIUsage }
-  | { status: "unavailable" | "timeout" | "rate_limited" | "invalid_context" | "unauthorized" };
+  | { status: AIFailureStatus; responseIssue?: AIResponseIssue };
 
 export interface AIProvider {
   summarize(context: AnalyticsContext): Promise<AIResult>;

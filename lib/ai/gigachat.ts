@@ -75,14 +75,14 @@ export class GigaChatProvider implements AIProvider {
   async draftReminder(tone: ReminderTone): Promise<AIResult> {
     const parsed = reminderTone.safeParse(tone);
     if (!parsed.success) return { status: "invalid_context" };
-    return this.complete(reminderMessages(parsed.data), 180);
+    return this.complete(reminderMessages(parsed.data), 180, true);
   }
 
-  private async complete(messages: ChatMessage[], maxTokens?: number): Promise<AIResult> {
+  private async complete(messages: ChatMessage[], maxTokens?: number, diagnoseResponse = false): Promise<AIResult> {
     const access = await this.getToken();
     if (access.status !== "token") return access;
     const result = await requestChatCompletion(
-      this.endpoint, access.value, this.settings.model, this.settings.timeoutMs, messages, this.transport, maxTokens,
+      this.endpoint, access.value, this.settings.model, this.settings.timeoutMs, messages, this.transport, maxTokens, diagnoseResponse,
     );
     if (result.status === "unauthorized" && this.access === access) this.access = undefined;
     return result;

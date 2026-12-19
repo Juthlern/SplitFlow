@@ -159,3 +159,18 @@ The incoming main history includes the merged defense PR #14 (`465e3e2`) and dev
   remains five intentional INFO and one existing WARN. The cloud schema,
   RLS and Auth settings were unchanged. Hosted cross-group smoke remains open.
 - See [the configuration and acceptance plan](PRODUCTION_GIGACHAT.md).
+
+### Reminder diagnostics release
+
+- Regression coverage includes malformed JSON/envelope, oversized responses,
+  incomplete completions, short/long templates, missing/duplicate/wrong-case
+  placeholders, unknown placeholders, markup, extra digits, currency words,
+  emoji, HTTP/provider errors and quota reservation/release failures.
+- Tests verify exact sanitized JSON log events and exclusion of synthetic model
+  text, names, amounts, runtime keys and group/lease IDs. Valid output keeps
+  the GigaChat source, local substitution, quota release with a null result
+  and existing cache behavior. Failed release also falls back to the template.
+- Full local lint, typecheck, 156 tests in 12 files and production build passed
+  with mock provider configuration. No real GigaChat request or Production
+  change was performed. Deployment and one separately approved follow-up
+  reminder are pending. See [diagnostic codes](PRODUCTION_GIGACHAT.md#7-диагностика-напоминаний).
