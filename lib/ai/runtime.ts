@@ -38,8 +38,10 @@ let provider: AIProvider | undefined;
 export function insightMode(groupId: string): InsightSource {
   const mode = process.env.AI_PROVIDER ?? "gigachat";
   if (mode === "mock") return "mock";
+  const allowAllGroups = process.env.AI_ALLOW_ALL_GROUPS === "true";
   const allowedGroups = (process.env.AI_ALLOWED_GROUP_IDS ?? "").split(",").map((id) => id.trim());
-  if (!allowedGroups.includes(groupId) || !/^[0-9a-f]{64}$/.test(process.env.AI_RUNTIME_KEY ?? "")) return "statistics";
+  if ((!allowAllGroups && !allowedGroups.includes(groupId))
+      || !/^[0-9a-f]{64}$/.test(process.env.AI_RUNTIME_KEY ?? "")) return "statistics";
   return mode === "gigachat" || mode === "openai-compatible" || mode === "ollama" ? mode : "statistics";
 }
 

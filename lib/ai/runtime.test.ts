@@ -86,6 +86,15 @@ describe("reminder runtime", () => {
     expect(mocks.draftReminder).not.toHaveBeenCalled();
     expect(mocks.rpc).toHaveBeenCalledTimes(2);
   });
+
+  it("can enable the provider for every group with an explicit owner setting", async () => {
+    liveMode();
+    vi.stubEnv("AI_ALLOW_ALL_GROUPS", "true");
+    const otherGroup = "4c6a9c49-c5c5-4f2c-9d0b-9f2d26ed7d50";
+    mocks.rpc.mockResolvedValueOnce({ data: { status: "quota" } });
+    expect(await refreshInsight({ ...data, groupId: otherGroup })).toMatchObject({ source: "statistics" });
+    expect(mocks.rpc).toHaveBeenCalledWith("ai_reserve", expect.objectContaining({ p_group_id: otherGroup }));
+  });
 });
 
 describe("assistant runtime", () => {
