@@ -185,3 +185,23 @@ The incoming main history includes the merged defense PR #14 (`465e3e2`) and dev
   approved request showed usage 3 → 4 (4/40 app, 4/5 user), zero active leases,
   one unchanged analysis cache entry (395 reported tokens). No further live
   requests were made. Successful live reminder validation remains open.
+
+### Server-owned reminder template regression
+
+- Valid model wording without placeholders is accepted in all three tones.
+  Plain text and strict JSON wording wrappers receive the server-owned
+  greeting and debt statement. Final server-template validation requires
+  one exact name placeholder and one exact amount placeholder before
+  substitution. Current synthetic values, exact kopecks and literal recipient
+  text are preserved; placeholder-like text in a recipient value is not
+  interpreted a second time.
+- Tests cover missing/duplicate/wrong-case server placeholders, unexpected
+  provider placeholders (including the previous Production case with only
+  an amount placeholder), unsafe wording, length limits and malformed format.
+  The original local fallback strings, source labels, privacy-preserving
+  diagnostics, shared reservation/release path and analysis cache remain covered.
+- Lint, typecheck, all 166 tests in 12 files and production build passed
+  locally in mock mode. No live GigaChat request or Production change was made.
+  Read-only Supabase verification on the same UTC day confirmed usage remains
+  4/40 and 4/5, zero active leases and one cached analysis.
+  Publish and run the restricted live reminder only with owner approval.

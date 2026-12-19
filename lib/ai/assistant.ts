@@ -12,14 +12,32 @@ const toneGuidance: Record<ReminderTone, string> = {
   neutral: "Нейтральный и вежливый, на вы.",
   business: "Деловой и сдержанный, на вы.",
 };
-const reminderTemplate = z.strictObject({ template: z.string() });
+const wordingResponse = z.union([
+  z.strictObject({ wording: z.string() }),
+  z.strictObject({ template: z.string() }), // Preserve the previous JSON field for wording-only replies.
+]);
 const nameSlot = "[[NAME]]";
 const amountSlot = "[[AMOUNT]]";
+const reminderFrames: Record<ReminderTone, { opening: string; fallback: string }> = {
+  friendly: {
+    opening: `Привет, ${nameSlot}! Напоминаю про ${amountSlot} за общие расходы.`,
+    fallback: "Когда будет удобно вернуть? Спасибо!",
+  },
+  neutral: {
+    opening: `${nameSlot}, добрый день! По общим расходам к возврату ${amountSlot}.`,
+    fallback: "Пожалуйста, сообщите, когда сможете рассчитаться.",
+  },
+  business: {
+    opening: `${nameSlot}, добрый день. По учёту совместных расходов сумма к возврату составляет ${amountSlot}.`,
+    fallback: "Прошу сообщить планируемую дату возврата.",
+  },
+};
 
 export type ReminderValidationFailure =
   | { reason: "response_format" }
-  | { reason: "text_length"; stage: "raw" | "template"; length: number }
+  | { reason: "text_length"; stage: "raw" | "wording" | "template"; length: number }
   | { reason: "placeholder_count"; nameCount: number; amountCount: number }
+  | { reason: "unexpected_placeholders"; nameCount: number; amountCount: number }
   | { reason: "invalid_characters" }
   | { reason: "currency_words" };
 
@@ -32,13 +50,11 @@ export function reminderMessages(tone: ReminderTone) {
     {
       role: "system",
       content: [
-        "Напиши вежливое напоминание о возврате доли общих расходов. Получатель должен вернуть деньги отправителю.",
-        "Ответ — один абзац из двух или трёх коротких предложений на русском, от 20 до 320 символов, без JSON, кавычек вокруг ответа, Markdown и комментариев.",
-        `Используй ${nameSlot} вместо имени и ${amountSlot} вместо суммы, каждый ровно один раз. Сохрани заглавные латинские буквы и обе пары квадратных скобок в каждом плейсхолдере.`,
-        "Сумма будет подставлена целиком вместе с валютой. В остальном тексте используй только кириллицу, пробелы и обычную пунктуацию.",
-        "Не добавляй имён, цифр, слов или знаков валюты, эмодзи, сроков, ссылок, контактов или санкций.",
-        "Без обращения «уважаемый» или «уважаемая». Спроси, когда получателю будет удобно вернуть деньги.",
-        `Пример допустимого ответа для нейтрального тона: ${nameSlot}, добрый день! Когда вам будет удобно вернуть ${amountSlot} за общие расходы?`,
+        "Напиши только вежливую завершающую фразу напоминания о возврате общих расходов. Получатель должен вернуть деньги отправителю.",
+        "Приветствие, имя получателя, факт задолженности и сумму приложение добавит самостоятельно.",
+        "Спроси, когда получателю будет удобно вернуть долг, в одном или двух коротких предложениях на русском, от 20 до 180 символов.",
+        "Используй только кириллицу, пробелы и обычную пунктуацию. Ответ без приветствия, обращения по имени, плейсхолдеров, квадратных скобок, суммы, валюты, цифр, конкретных сроков, ссылок, контактов, санкций, эмодзи, JSON, Markdown, кавычек вокруг ответа и комментариев.",
+        "Пример допустимого ответа для нейтрального тона: Подскажите, когда вам будет удобно вернуть долг?",
         "Сформулируй ответ в указанном пользователем тоне.",
       ].join(" "),
     },
@@ -46,22 +62,19 @@ export function reminderMessages(tone: ReminderTone) {
   ];
 }
 
-export function personalizedReminder(raw: string, name: string, amountMinor: number): ReminderValidation {
-  if (raw.length > 2000) return { ok: false, diagnostic: { reason: "text_length", stage: "raw", length: raw.length } };
-  let template = raw.trim().replace(/^```(?:json|text)?\s*([\s\S]*?)\s*```$/i, "$1");
-  if (template.startsWith("{")) {
-    try {
-      const parsed = reminderTemplate.safeParse(JSON.parse(template));
-      if (!parsed.success) return { ok: false, diagnostic: { reason: "response_format" } };
-      template = parsed.data.template;
-    } catch {
-      return { ok: false, diagnostic: { reason: "response_format" } };
-    }
+function unsafeWording(text: string): ReminderValidationFailure | null {
+  if (!/^[\p{Script=Cyrillic} \u00a0.,!?…:;«»()'’\-–—]+$/u.test(text)
+      || !/[\p{Script=Cyrillic}]{3}/u.test(text)) {
+    return { reason: "invalid_characters" };
   }
-  if (template.startsWith("```") || template.endsWith("```")) {
-    return { ok: false, diagnostic: { reason: "response_format" } };
+  if (/(?:^|[^\p{L}])(?:руб(?:л\p{L}*)?|копе\p{L}*|тысяч\p{L}*|миллион\p{L}*|процент\p{L}*)(?=$|[^\p{L}])/iu.test(text)) {
+    return { reason: "currency_words" };
   }
-  template = template.replace(/[ \t\r\n]+/g, " ").trim();
+  return null;
+}
+
+// Validate the full server-owned template before substituting either local value.
+export function personalizeReminderTemplate(template: string, name: string, amountMinor: number): ReminderValidation {
   if (template.length < 20 || template.length > 320) {
     return { ok: false, diagnostic: { reason: "text_length", stage: "template", length: template.length } };
   }
@@ -70,21 +83,42 @@ export function personalizedReminder(raw: string, name: string, amountMinor: num
   if (nameCount !== 1 || amountCount !== 1) {
     return { ok: false, diagnostic: { reason: "placeholder_count", nameCount, amountCount } };
   }
-  const wording = template.replace(nameSlot, "").replace(amountSlot, "");
-  if (!/^[\p{Script=Cyrillic} \u00a0.,!?…:;«»()'’\-–—]+$/u.test(wording)
-      || !/[\p{Script=Cyrillic}]{3}/u.test(wording)) {
-    return { ok: false, diagnostic: { reason: "invalid_characters" } };
-  }
-  if (/(?:^|[^\p{L}])(?:руб(?:л\p{L}*)?|копе\p{L}*|тысяч\p{L}*|миллион\p{L}*|процент\p{L}*)(?=$|[^\p{L}])/iu.test(wording)) {
-    return { ok: false, diagnostic: { reason: "currency_words" } };
-  }
+  const diagnostic = unsafeWording(template.replace(nameSlot, "").replace(amountSlot, ""));
+  if (diagnostic) return { ok: false, diagnostic };
   const { recipient, amount } = reminderDetails(name, amountMinor);
-  const text = template
-    // The provider cannot know the recipient's gender or speak as the debtor.
-    .replace(/^уважаем(?:ый|ая) \[\[NAME\]\][!,.]? /iu, "[[NAME]], добрый день! ")
-    .replace(/(?<!\p{L})(вернуть) вам(?!\p{L})/giu, "$1")
-    .replace(/\[\[(NAME|AMOUNT)\]\]/g, (_, field) => field === "NAME" ? recipient : amount);
+  const text = template.replace(/\[\[(NAME|AMOUNT)\]\]/g, (_, field) => field === "NAME" ? recipient : amount);
   return { ok: true, text };
+}
+
+export function personalizedReminder(raw: string, name: string, amountMinor: number, tone: ReminderTone): ReminderValidation {
+  if (raw.length > 2000) return { ok: false, diagnostic: { reason: "text_length", stage: "raw", length: raw.length } };
+  let wording = raw.trim().replace(/^```(?:json|text)?\s*([\s\S]*?)\s*```$/i, "$1");
+  if (wording.startsWith("{")) {
+    try {
+      const parsed = wordingResponse.safeParse(JSON.parse(wording));
+      if (!parsed.success) return { ok: false, diagnostic: { reason: "response_format" } };
+      wording = "wording" in parsed.data ? parsed.data.wording : parsed.data.template;
+    } catch {
+      return { ok: false, diagnostic: { reason: "response_format" } };
+    }
+  }
+  if (wording.startsWith("```") || wording.endsWith("```")) {
+    return { ok: false, diagnostic: { reason: "response_format" } };
+  }
+  wording = wording.replace(/[ \t\r\n]+/g, " ").trim();
+  if (wording.length < 20 || wording.length > 180) {
+    return { ok: false, diagnostic: { reason: "text_length", stage: "wording", length: wording.length } };
+  }
+  const nameCount = wording.split(nameSlot).length - 1;
+  const amountCount = wording.split(amountSlot).length - 1;
+  if (nameCount || amountCount) {
+    return { ok: false, diagnostic: { reason: "unexpected_placeholders", nameCount, amountCount } };
+  }
+  const diagnostic = unsafeWording(wording);
+  if (diagnostic) return { ok: false, diagnostic };
+  // Keep the creditor's direction of repayment if the model reverses it.
+  const closing = wording.replace(/(?<!\p{L})(вернуть) вам(?!\p{L})/giu, "$1");
+  return personalizeReminderTemplate(`${reminderFrames[tone].opening} ${closing}`, name, amountMinor);
 }
 
 const groupId = z.uuid();
@@ -120,10 +154,8 @@ function reminderDetails(name: string, amountMinor: number) {
 }
 
 export function reminderText(name: string, amountMinor: number, tone: ReminderTone): string {
-  const { recipient, amount } = reminderDetails(name, amountMinor);
-  switch (tone) {
-    case "friendly": return `Привет, ${recipient}! Напоминаю про ${amount} за общие расходы. Когда будет удобно вернуть? Спасибо!`;
-    case "neutral": return `${recipient}, добрый день! По общим расходам к возврату ${amount}. Пожалуйста, сообщите, когда сможете рассчитаться.`;
-    case "business": return `${recipient}, добрый день. По учёту совместных расходов сумма к возврату составляет ${amount}. Прошу сообщить планируемую дату возврата.`;
-  }
+  const { opening, fallback } = reminderFrames[tone];
+  const result = personalizeReminderTemplate(`${opening} ${fallback}`, name, amountMinor);
+  if (!result.ok) throw new Error("Invalid local reminder template.");
+  return result.text;
 }

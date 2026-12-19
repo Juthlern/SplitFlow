@@ -96,12 +96,13 @@ describe("GigaChat adapter", () => {
   });
 
   it("sends a fixed anonymous prompt with only the requested tone for each draft", async () => {
+    const wording = "Подскажите, когда вам будет удобно вернуть долг?";
     const transport = vi.fn<typeof fetch>(async (url) => String(url) === settings.oauthURL
       ? Response.json({ access_token: "fake-access", expires_at: 1_800_000 })
-      : Response.json({ choices: [{ finish_reason: "stop", message: { content: "Тест" } }] }));
+      : Response.json({ choices: [{ finish_reason: "stop", message: { content: wording } }] }));
     const adapter = new GigaChatProvider(settings, transport, () => 0);
     for (const tone of ["friendly", "neutral", "business"] as const) {
-      expect((await adapter.draftReminder(tone)).status).toBe("ok");
+      expect(await adapter.draftReminder(tone)).toEqual({ status: "ok", source: "remote", text: wording });
     }
     const payloads = transport.mock.calls.slice(1).map(([, init]) => JSON.parse(String(init?.body)));
     expect(payloads.map(({ messages }) => messages[1].content)).toEqual([
@@ -109,7 +110,7 @@ describe("GigaChat adapter", () => {
     ]);
     expect(new Set(payloads.map(({ messages }) => messages[0].content)).size).toBe(1);
     expect(payloads.every(({ messages, max_tokens }) =>
-      messages.length === 2 && messages[0].content.includes("[[NAME]]") && messages[0].content.includes("[[AMOUNT]]") && max_tokens === 180,
+      messages.length === 2 && !messages[0].content.includes("[[NAME]]") && !messages[0].content.includes("[[AMOUNT]]") && max_tokens === 180,
     )).toBe(true);
     expect(transport).toHaveBeenCalledTimes(4);
   });

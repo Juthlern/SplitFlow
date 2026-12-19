@@ -45,13 +45,13 @@ describe("reminder runtime", () => {
   const finish = { p_group_id: groupId, p_lease_id: leaseId, p_result: null };
   const generated = {
     status: "ok", source: "remote",
-    text: JSON.stringify({ template: "[[NAME]], добрый день! Когда вам будет удобно вернуть [[AMOUNT]] за общие расходы?" }),
+    text: "Подскажите, когда вам будет удобно вернуть долг?",
   };
   const expectedLog = (diagnostic: object) => JSON.stringify({
     event: "splitflow.ai.reminder.fallback", ...diagnostic,
   });
 
-  it("reserves shared quota, sends only the tone, fills locally and releases without caching", async () => {
+  it("reserves shared quota, builds the template from wording without placeholders and releases without caching", async () => {
     liveMode();
     vi.stubEnv("AI_APP_DAILY_LIMIT", "40");
     vi.stubEnv("AI_USER_DAILY_LIMIT", "5");
@@ -59,7 +59,7 @@ describe("reminder runtime", () => {
     mocks.rpc.mockResolvedValueOnce({ data: { status: "reserved", leaseId } }).mockResolvedValueOnce({ data: true });
     mocks.draftReminder.mockResolvedValueOnce(generated);
     expect(await generateReminder(groupId, "business", "Тестовая Мария", 5401)).toEqual({
-      text: "Тестовая Мария, добрый день! Когда вам будет удобно вернуть 54,01 ₽ за общие расходы?",
+      text: "Тестовая Мария, добрый день. По учёту совместных расходов сумма к возврату составляет 54,01 ₽. Подскажите, когда вам будет удобно вернуть долг?",
       source: "gigachat",
     });
     expect(mocks.rpc).toHaveBeenNthCalledWith(1, "ai_reserve", {
@@ -76,9 +76,10 @@ describe("reminder runtime", () => {
     [{ status: "unavailable", responseIssue: "response_format" }, { reason: "provider_error", status: "unavailable", responseIssue: "response_format" }],
     [{ status: "unauthorized" }, { reason: "provider_error", status: "unauthorized" }],
     [{ ...generated, text: "{}" }, { reason: "response_format" }],
-    [{ ...generated, text: "Да" }, { reason: "text_length", stage: "template", length: 2 }],
-    [{ ...generated, text: "[[NAME]], верните часть общих расходов." }, { reason: "placeholder_count", nameCount: 1, amountCount: 0 }],
-    [{ ...generated, text: "[[NAME]], верните [[AMOUNT]] за общие расходы. 🙂" }, { reason: "invalid_characters" }],
+    [{ ...generated, text: "Да" }, { reason: "text_length", stage: "wording", length: 2 }],
+    [{ ...generated, text: "Когда сможете вернуть [[AMOUNT]] за общие расходы?" }, { reason: "unexpected_placeholders", nameCount: 0, amountCount: 1 }],
+    [{ ...generated, text: "[[NAME]], когда сможете вернуть долг?" }, { reason: "unexpected_placeholders", nameCount: 1, amountCount: 0 }],
+    [{ ...generated, text: "Когда сможете вернуть долг? 🙂" }, { reason: "invalid_characters" }],
     [{ ...generated, source: "mock" }, { reason: "provider_non_remote" }],
   ])(
     "falls back with a fixed diagnostic and releases the lease (%j)", async (result, diagnostic) => {
@@ -149,7 +150,7 @@ describe("reminder runtime", () => {
 
   it("never logs raw model text, personalized values, IDs or runtime secrets", async () => {
     liveMode();
-    const raw = "[[NAME]], верните [[AMOUNT]]. test-secret@example.invalid";
+    const raw = "Когда сможете вернуть долг? test-secret@example.invalid";
     mocks.rpc.mockResolvedValueOnce({ data: { status: "reserved", leaseId } }).mockResolvedValueOnce({ data: true });
     mocks.draftReminder.mockResolvedValueOnce({ ...generated, text: raw });
     const result = await generateReminder(groupId, "neutral", "Синтетическое Имя", 123456);

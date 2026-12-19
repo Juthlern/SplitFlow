@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analyzeMonth } from "../domain/analytics";
 import { money } from "../domain/money";
 import { buildAnalyticsContext } from "./context";
-import { assistantRequest, insightView, personalizedReminder, reminderMessages, reminderText } from "./assistant";
+import { assistantRequest, insightView, personalizedReminder, personalizeReminderTemplate, reminderMessages, reminderText } from "./assistant";
 import { checkedPlan, insightMessages, statisticalPlan } from "./insights";
 
 const groupId = "9a7a6593-3e3a-43ac-b9f0-04e25540b2ec";
@@ -44,67 +44,95 @@ describe("safe assistant output", () => {
 
   it("creates distinct local tones, normalizes names and preserves exact kopecks", () => {
     const results = (["friendly", "neutral", "business"] as const).map((tone) => reminderText(" Тестовый\n участник ", 101, tone));
-    expect(new Set(results).size).toBe(3);
-    expect(results.every((message) => message.includes("Тестовый участник") && /1,01\s₽/.test(message))).toBe(true);
+    expect(results).toEqual([
+      "Привет, Тестовый участник! Напоминаю про 1,01 ₽ за общие расходы. Когда будет удобно вернуть? Спасибо!",
+      "Тестовый участник, добрый день! По общим расходам к возврату 1,01 ₽. Пожалуйста, сообщите, когда сможете рассчитаться.",
+      "Тестовый участник, добрый день. По учёту совместных расходов сумма к возврату составляет 1,01 ₽. Прошу сообщить планируемую дату возврата.",
+    ]);
     expect(() => reminderText("Тест", 0, "neutral")).toThrow(RangeError);
   });
 
-  it("substitutes both validated placeholders once, without interpreting recipient text", () => {
-    const raw = JSON.stringify({ template: "[[NAME]], добрый день! Когда вам будет удобно вернуть [[AMOUNT]] за общие расходы?" });
-    expect(personalizedReminder(raw, " Демо\n [[AMOUNT]] ", 5401)).toEqual({
-      ok: true, text: "Демо [[AMOUNT]], добрый день! Когда вам будет удобно вернуть 54,01 ₽ за общие расходы?",
-    });
-    expect(personalizedReminder("```json\n" + raw + "\n```", "Демо", 5401)).toMatchObject({
-      ok: true, text: expect.stringContaining(money(5401)),
-    });
-    expect(personalizedReminder("[[NAME]], добрый день!\nКогда вам будет удобно вернуть [[AMOUNT]]?", "Демо", 5401)).toEqual({
-      ok: true, text: "Демо, добрый день! Когда вам будет удобно вернуть 54,01 ₽?",
+  it.each([
+    ["friendly", "Когда тебе будет удобно вернуть долг? Спасибо!", "Привет, Демо! Напоминаю про 54,01 ₽ за общие расходы."],
+    ["neutral", "Подскажите, когда вам будет удобно вернуть долг?", "Демо, добрый день! По общим расходам к возврату 54,01 ₽."],
+    ["business", "Прошу сообщить, когда сможете вернуть долг.", "Демо, добрый день. По учёту совместных расходов сумма к возврату составляет 54,01 ₽."],
+  ] as const)("builds the %s template on the server from wording without placeholders", (tone, wording, opening) => {
+    expect(personalizedReminder(wording, "Демо", 5401, tone)).toEqual({
+      ok: true, text: `${opening} ${wording}`,
     });
   });
 
-  it("neutralizes gendered greetings and the reversed return direction observed in the smoke", () => {
-    const raw = "Уважаемый [[NAME]]! Напоминаю, что возникла необходимость вернуть Вам часть совместных расходов в размере [[AMOUNT]]. Когда вам будет удобно обсудить этот вопрос?";
-    expect(personalizedReminder(raw, "Тестовая Мария", 5401)).toEqual({
-      ok: true, text: "Тестовая Мария, добрый день! Напоминаю, что возникла необходимость вернуть часть совместных расходов в размере 54,01 ₽. Когда вам будет удобно обсудить этот вопрос?",
+  it("accepts plain text and strict JSON wording wrappers, substitutes actual values once", () => {
+    const wording = "Подскажите, когда вам будет удобно вернуть долг?";
+    const expected = {
+      ok: true, text: `Демо [[AMOUNT]], добрый день! По общим расходам к возврату 54,01 ₽. ${wording}`,
+    };
+    for (const raw of [wording, JSON.stringify({ wording }), JSON.stringify({ template: wording }), "```json\n" + JSON.stringify({ wording }) + "\n```"]) {
+      expect(personalizedReminder(raw, " Демо\n [[AMOUNT]] ", 5401, "neutral")).toEqual(expected);
+    }
+    expect(personalizedReminder(wording, "Другой участник", 101, "neutral")).toEqual({
+      ok: true, text: `Другой участник, добрый день! По общим расходам к возврату 1,01 ₽. ${wording}`,
+    });
+  });
+
+  it("preserves the creditor's direction and adds a gender-neutral server greeting", () => {
+    const raw = "Когда будет удобно вернуть Вам часть совместных расходов?";
+    expect(personalizedReminder(raw, "Тестовая Мария", 5401, "business")).toEqual({
+      ok: true, text: "Тестовая Мария, добрый день. По учёту совместных расходов сумма к возврату составляет 54,01 ₽. Когда будет удобно вернуть часть совместных расходов?",
     });
   });
 
   it.each([
     ["[[NAME]], когда сможете вернуть часть общих расходов?", { reason: "placeholder_count", nameCount: 1, amountCount: 0 }],
+    ["Когда сможете вернуть [[AMOUNT]] за общие расходы?", { reason: "placeholder_count", nameCount: 0, amountCount: 1 }],
     ["[[NAME]], сверим [[AMOUNT]] и [[AMOUNT]] за общие расходы?", { reason: "placeholder_count", nameCount: 1, amountCount: 2 }],
     ["[[NAME]], [[NAME]], верните [[AMOUNT]] за общие расходы.", { reason: "placeholder_count", nameCount: 2, amountCount: 1 }],
     ["[[name]], верните [[AMOUNT]] за общие расходы.", { reason: "placeholder_count", nameCount: 0, amountCount: 1 }],
     ["[[NAME]], верните [[AMOUNT]] к [[DATE]] за общие расходы.", { reason: "invalid_characters" }],
-    ["[[NAME]], верните [[AMOUNT]] и ещё 100 за общие расходы.", { reason: "invalid_characters" }],
-    ["[[NAME]], верните [[AMOUNT]] и сто рублей за общие расходы.", { reason: "currency_words" }],
-    ["[[NAME]], верните [[AMOUNT]] и перейдите на https://example.org.", { reason: "invalid_characters" }],
-    ["[[NAME]], верните [[AMOUNT]] за общие расходы. <a>Подробнее</a>", { reason: "invalid_characters" }],
-    ["[[NAME]], верните [[AMOUNT]] за общие расходы. 🙂", { reason: "invalid_characters" }],
-    ["**[[NAME]]**, верните [[AMOUNT]] за общие расходы.", { reason: "invalid_characters" }],
-  ])("rejects malformed or unsafe reminder text with a safe reason (%s)", (template, diagnostic) => {
-    expect(personalizedReminder(JSON.stringify({ template }), "Демо", 5401)).toEqual({ ok: false, diagnostic });
+  ])("fails closed if the final server template has invalid placeholders (%s)", (template, diagnostic) => {
+    expect(personalizeReminderTemplate(template, "Демо", 5401)).toEqual({ ok: false, diagnostic });
+  });
+
+  it.each([
+    ["Когда сможете вернуть [[AMOUNT]] за общие расходы?", { reason: "unexpected_placeholders", nameCount: 0, amountCount: 1 }],
+    ["[[NAME]], когда сможете вернуть долг?", { reason: "unexpected_placeholders", nameCount: 1, amountCount: 0 }],
+    ["[[NAME]], когда сможете вернуть [[AMOUNT]] за общие расходы?", { reason: "unexpected_placeholders", nameCount: 1, amountCount: 1 }],
+    ["Сверим [[AMOUNT]] и [[AMOUNT]] за общие расходы?", { reason: "unexpected_placeholders", nameCount: 0, amountCount: 2 }],
+    ["Когда сможете вернуть долг к [[DATE]]?", { reason: "invalid_characters" }],
+    ["Когда сможете вернуть долг и ещё 100?", { reason: "invalid_characters" }],
+    ["Когда сможете вернуть сто рублей за общие расходы?", { reason: "currency_words" }],
+    ["Когда сможете вернуть долг? https://example.org", { reason: "invalid_characters" }],
+    ["Когда сможете вернуть долг? <a>Подробнее</a>", { reason: "invalid_characters" }],
+    ["Когда сможете вернуть долг? 🙂", { reason: "invalid_characters" }],
+    ["**Когда сможете вернуть долг?**", { reason: "invalid_characters" }],
+  ])("rejects unsafe model wording with safe diagnostic codes (%s)", (wording, diagnostic) => {
+    expect(personalizedReminder(JSON.stringify({ wording }), "Демо", 5401, "neutral")).toEqual({ ok: false, diagnostic });
   });
 
   it("reports length without including the raw text", () => {
-    const long = "[[NAME]], верните [[AMOUNT]] за общие расходы." + "а".repeat(321);
-    expect(personalizedReminder(long, "Демо", 5401)).toEqual({
-      ok: false, diagnostic: { reason: "text_length", stage: "template", length: long.length },
+    const long = "Когда сможете вернуть долг? " + "а".repeat(180);
+    expect(personalizedReminder(long, "Демо", 5401, "neutral")).toEqual({
+      ok: false, diagnostic: { reason: "text_length", stage: "wording", length: long.length },
     });
-    expect(personalizedReminder("а".repeat(2001), "Демо", 5401)).toEqual({
+    expect(personalizedReminder("а".repeat(2001), "Демо", 5401, "neutral")).toEqual({
       ok: false, diagnostic: { reason: "text_length", stage: "raw", length: 2001 },
     });
-    expect(personalizedReminder("Да", "Демо", 5401)).toEqual({
-      ok: false, diagnostic: { reason: "text_length", stage: "template", length: 2 },
+    expect(personalizedReminder("Да", "Демо", 5401, "neutral")).toEqual({
+      ok: false, diagnostic: { reason: "text_length", stage: "wording", length: 2 },
+    });
+    const overlongTemplate = "[[NAME]], верните [[AMOUNT]] за общие расходы." + "а".repeat(321);
+    expect(personalizeReminderTemplate(overlongTemplate, "Демо", 5401)).toEqual({
+      ok: false, diagnostic: { reason: "text_length", stage: "template", length: overlongTemplate.length },
     });
   });
 
   it("rejects malformed JSON, unknown properties and malformed fences", () => {
     const raw = JSON.stringify({
-      template: "[[NAME]], добрый день! Когда вам будет удобно вернуть [[AMOUNT]] за общие расходы?",
+      wording: "Когда вам будет удобно вернуть долг?",
       action: "send",
     });
-    for (const invalid of [raw, "{broken", "```text\n[[NAME]], верните [[AMOUNT]] за общие расходы."]) {
-      expect(personalizedReminder(invalid, "Демо", 5401)).toEqual({ ok: false, diagnostic: { reason: "response_format" } });
+    for (const invalid of [raw, "{broken", "```text\nКогда сможете вернуть долг?", JSON.stringify({ wording: "Когда сможете вернуть долг?", template: "Когда сможете вернуть долг?" })]) {
+      expect(personalizedReminder(invalid, "Демо", 5401, "neutral")).toEqual({ ok: false, diagnostic: { reason: "response_format" } });
     }
   });
 
@@ -112,7 +140,9 @@ describe("safe assistant output", () => {
     const [system] = reminderMessages("neutral");
     const example = system.content.match(/Пример допустимого ответа для нейтрального тона: (.+?) Сформулируй/)?.[1];
     expect(example).toBeDefined();
-    expect(personalizedReminder(example!, "Демо", 5401)).toMatchObject({ ok: true });
+    expect(system.content).not.toContain("[[NAME]]");
+    expect(system.content).not.toContain("[[AMOUNT]]");
+    expect(personalizedReminder(example!, "Демо", 5401, "neutral")).toMatchObject({ ok: true });
     expect(new Set((["friendly", "neutral", "business"] as const).map((tone) => reminderMessages(tone)[1].content)).size).toBe(3);
   });
 });

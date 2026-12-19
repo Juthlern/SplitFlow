@@ -123,7 +123,7 @@ export async function generateReminder(
   if (!adapter.draftReminder) return fallback({ reason: "provider_not_configured" });
 
   // Share quotas and concurrency with analyses, without persisting reminders in their cache.
-  const fingerprint = createHash("sha256").update(`splitflow-reminder-v1:${tone}`).digest("hex");
+  const fingerprint = createHash("sha256").update(`splitflow-reminder-v2:${tone}`).digest("hex");
   const slot = await reserveAi(groupId, fingerprint, "gigachat").catch(() => null);
   if (!slot) return fallback({ reason: "quota_reserve_error" });
   if (slot.reservation.status !== "reserved") {
@@ -140,7 +140,7 @@ export async function generateReminder(
     } else if (result.source !== "remote") {
       outcome = { ok: false, diagnostic: { reason: "provider_non_remote" } };
     } else {
-      outcome = personalizedReminder(result.text, name, amountMinor);
+      outcome = personalizedReminder(result.text, name, amountMinor, tone);
     }
   } catch {
     outcome = { ok: false, diagnostic: { reason: "provider_exception" } };
