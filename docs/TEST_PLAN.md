@@ -120,6 +120,17 @@ The incoming main history includes the merged defense PR #14 (`465e3e2`) and dev
 - Local Node HTTPS probe with the official CA bundle returned OAuth 405 and
   API 401. No Authorization header, OAuth issuance or inference was used.
   Production key and matching digest SQL prepared locally and ignored by Git.
+- Official root downloaded again over verified HTTPS matches the local fingerprint.
+  The root and intermediate are currently valid, their signatures and issuer match.
+  The four hosted private AI function bodies match the local applied SQL by checksum.
+  Gitleaks found no leaks in the four incoming/release/Preview commits inspected;
+  a separate exact-value comparison excluded the prepared and local keys and digest.
+- Owner-approved temporary Preview branch `codex/checkpoint-09-gigachat-probe`
+  (`dbf2c00`) received Vercel success. Its diagnostic route requires the existing
+  Vercel Preview authentication. The owner can visit
+  [the diagnostic route](https://split-flow-git-codex-checkpoint-09-giga-f8920f-igoshinjohn-5801.vercel.app/api/gigachat-tls-probe)
+  while signed in; runtime reachability is awaiting that result. Preview protection
+  remains active. The diagnostic route is absent from the local release branch.
 - Production is unchanged. The eighth Google profile migration, approved
   synthetic group, GigaChat credential, owner approval and live smoke are pending.
   See [the configuration and acceptance plan](PRODUCTION_GIGACHAT.md).
