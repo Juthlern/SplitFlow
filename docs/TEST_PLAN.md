@@ -134,6 +134,28 @@ The incoming main history includes the merged defense PR #14 (`465e3e2`) and dev
   responded with certificate validation enabled and without credentials.
   Preview protection remains active. The diagnostic route is absent from the
   local release branch. The real OAuth exchange and model use await approval.
-- Production is unchanged. The eighth Google profile migration, approved
-  synthetic group, GigaChat credential, owner approval and live smoke are pending.
-  See [the configuration and acceptance plan](PRODUCTION_GIGACHAT.md).
+- Initial preparation kept Production unchanged. Subsequent owner approval selected
+  one controlled synthetic group and personally entered the two server secrets.
+  The eighth Google profile migration remains pending.
+
+### Restricted Production activation and smoke, 2026-12-19
+
+- Owner release `08d2131` published by fast-forward to main. GitHub CI passed;
+  final restricted Production redeploy was Ready (47 seconds). The owner
+  confirmed `GIGACHAT_API_PERS`. Set `AI_ALLOW_ALL_GROUPS=false`, one
+  approved synthetic group and explicit 40/5/1 limits. TLS CA bundle retained.
+- Atomically rotated the single remote runtime digest, confirmed the new match
+  and previous revocation via booleans. While the group mode was statistics,
+  both statistical analysis and template reminder worked and counters stayed
+  at zero. Re-entering the runtime key and redeploying resolved group activation.
+- Real analysis returned GigaChat with a cache entry and 395 tokens. Repeat
+  returned the saved result and left usage at 1. Two reminder requests (one
+  friendly and one additionally approved neutral) reserved slots and returned
+  the correct local template. Remote reminder success remains open; the fallback
+  reason is unavailable without safe diagnostic status. No raw model output
+  or credentials were retained in logs.
+- Final read-only counters: app used 3/40, user used 3/5, active leases 0,
+  one analysis cache entry. Re-ran 23 AI tests; all passed. Security Advisor
+  remains five intentional INFO and one existing WARN. The cloud schema,
+  RLS and Auth settings were unchanged. Hosted cross-group smoke remains open.
+- See [the configuration and acceptance plan](PRODUCTION_GIGACHAT.md).
