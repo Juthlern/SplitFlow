@@ -62,17 +62,18 @@ Open owner decisions are tracked in [D03](DECISIONS.md).
 - [ ] Confirm institutional provider access, applicable quota and data terms before any public multi-user use.
 - [ ] Hand off the AI screens for design review when developer B joins.
 - [ ] Keep the existing hosted email confirmation checkpoint open until the owner reopens email setup.
-- [ ] Obtain separate approval for any public deployment.
+- [x] Obtain approval for the restricted hosted deployment used for controlled synthetic tests. Wider live AI access requires separate approval.
 
 ## Checkpoint 06A — GitHub and deployment preparation
 
 - [x] Verify checkpoint ancestry and audit existing Git history for secrets, environmental files and personal data. Git author metadata is retained.
 - [x] Document the Vercel Node.js setup, Supabase Auth redirects, requirements for GigaChat TLS, and the second developer's workflow.
 - [x] Verify lint, typecheck, all 94 unit tests and the build from a clean checkout without local environment files. Use the same checks in [GitHub Actions](https://github.com/Juthlern/SplitFlow/actions/workflows/ci.yml) for `main` and pull requests.
-- [ ] Invite developer B to the private repository and confirm the first review area.
-- [ ] Obtain approval for a Vercel import, confirm the owner can deploy on Hobby and set the canonical URL plus exact Auth callback.
+- [x] Invite developer B to the private repository and confirm Write access and shared work. Final visual review remains SF-12.
+- [x] Obtain approval for the Vercel import, verify owner deployment on Hobby, canonical URL and exact Auth callback.
 - [ ] Verify delivery to a controlled test inbox before opening hosted registration for the pilot.
-- [ ] Verify institutional access, TLS and provider egress before enabling live AI on a deployment. Start the pilot preparation with mock mode.
+- [x] Verify TLS and provider egress from Vercel and the approved controlled one-group smoke using personal scope.
+- [ ] Confirm institutional access and terms before extending live AI to a wider pilot.
 
 ## Checkpoint 06B — Production and authentication
 
@@ -82,7 +83,8 @@ Open owner decisions are tracked in [D03](DECISIONS.md).
 - [ ] SMTP deferred by owner. Configure an approved sender later and verify actual email signup delivery and confirmation.
 - [ ] Run authenticated Production flows with disposable synthetic groups and accounts, including mock AI, isolation and mobile screens. Verify external access from a network without VPN.
 - [x] Prepare the ten-participant pilot protocol and feedback form in [TEST_PLAN.md](TEST_PLAN.md#checkpoint-06b--production-and-pilot).
-- [ ] Obtain institutional live AI credentials, verified TLS chain and runtime egress before enabling GigaChat in Production.
+- [x] Verify TLS, runtime egress and live GigaChat in one approved synthetic Production group (Checkpoint 09).
+- [ ] Obtain institutional live AI credentials and confirm broader access terms before extending to real users.
 
 SF-03 and SF-10 remain open pending their acceptance checks.
 
@@ -107,7 +109,7 @@ SF-03 and SF-10 remain open pending their acceptance checks.
 
 ## Передача проекта — приоритеты
 
-Предлагаемое распределение между разработчиком A (владелец) и B (Lizaswer). Владельцы задач подтверждаются в команде. Действующие [GitHub Issues](https://github.com/Juthlern/SplitFlow/issues) сохраняют исходные статусы.
+Предлагаемое распределение между разработчиком A (владелец) и B (Lizaswer). Владельцы задач подтверждаются в команде. Состояние [GitHub Issues](https://github.com/Juthlern/SplitFlow/issues) актуализировано при Checkpoint 10 без изменения ответственных.
 
 | Приоритет | Задача | Предложенный ответственный | Критерий готовности |
 |---|---|---|---|
@@ -141,3 +143,51 @@ SF-03 and SF-10 remain open pending their acceptance checks.
 - [x] Implement the owner-approved server-owned template. Validate anonymous model wording without placeholders, construct a tone-specific template with both required fields, validate the full template and substitute locally. Pass 166 unit tests and all release checks.
 - [x] Publish the server-template release `f736f23` and perform one separately approved live neutral reminder. Production displayed GigaChat as the source, the synthetic debtor and exact amount matched the independent ledger calculation, counters increased 4 → 5 and the analysis cache was preserved.
 - [ ] Complete hosted cross-group isolation and public pilot acceptance. Keep email/Google acceptance open.
+
+## Checkpoint 10 — MVP Feature Freeze
+
+Проверенный функциональный коммит — `f736f23`. Коммит `9c00be7` фиксирует
+успешный Production smoke. Тег выпуска — `v0.1.0-mvp`, снимок текущего кода и
+документации. После заморозки допускаются согласованные блокирующие исправления,
+регрессия, настройка доступов и подготовка материалов защиты.
+
+### Реализованные функции
+
+| Задачи | Результат |
+|---|---|
+| [SF-01](https://github.com/Juthlern/SplitFlow/issues/1), [SF-02](https://github.com/Juthlern/SplitFlow/issues/2) | Next.js/TypeScript, Supabase, npm, GitHub CI, детерминированное финансовое ядро в целых копейках, равные доли, округление, балансы и предложения по возвратам. |
+| [SF-03](https://github.com/Juthlern/SplitFlow/issues/3) (частично) | Email/password, сессии, профили, защищённые маршруты, группы, принадлежность, приглашения с истечением и отзывом, RLS. Google OAuth реализован с опциональным включением. Hosted подтверждение почты, настройка OAuth и внешняя приёмка остаются открыты. |
+| [SF-04](https://github.com/Juthlern/SplitFlow/issues/4)–[SF-06](https://github.com/Juthlern/SplitFlow/issues/6) | Русский адаптивный интерфейс, переключение групп, журнал, атомарное добавление/изменение/удаление расходов, участники разделения, учёт возвратов, дашборд, балансы, диаграммы и история. |
+| [SF-07](https://github.com/Juthlern/SplitFlow/issues/7) | Месячный бюджет с правом владельца, остаток, пороги, категории и периоды, накопленный график, дневной лимит и объяснимый прогноз с обработкой недостаточных данных. |
+| [SF-08](https://github.com/Juthlern/SplitFlow/issues/8), [SF-09](https://github.com/Juthlern/SplitFlow/issues/9) | Обезличенный AI-анализ, кеш, реальные GigaChat-анализ и напоминание в согласованной синтетической группе, три тона, серверная подстановка точной суммы, редактирование и копирование, резервные статистика/шаблоны, безопасная диагностика. |
+| [SF-10](https://github.com/Juthlern/SplitFlow/issues/10) (частично), Checkpoint 07 | Vercel Hobby по HTTPS, рабочий Production, локальный Supabase/Docker-стенд для защиты, синтетические данные, mock AI, Windows-инструкция. Полная внешняя приёмка ещё открыта. |
+
+### Подтверждённое состояние
+
+- Локально повторно прошли lint, typecheck, 166 модульных тестов и production build в mock-режиме. GitHub CI и Vercel успешно приняли функциональный коммит `f736f23`. Действующий Production — [SplitFlow](https://split-flow-zeta.vercel.app).
+- Supabase — 7 применённых миграций, 13/13 таблиц с RLS, анонимное чтение закрыто. Восьмая профильная миграция Google OAuth остаётся в репозитории до согласования. Security Advisor — 5 ожидаемых INFO закрытых AI-таблиц, 1 WARN защиты от утёкших паролей.
+- Живой анализ, кеширование и живое нейтральное напоминание подтверждены на Production в одной синтетической группе. Квоты 40/5/1 сохраняются. Новые обращения к модели при заморозке не выполнялись.
+- Аудит всех Git-ссылок и локальных объектов не обнаружил секретов и запрещённых путей. Приватные локальные файлы окружения, ключи и данные `.defense` исключены. Авторские метаданные Git сохранены. Единственное бинарное изображение соответствует ранее проверенному хэшу.
+- GitHub Issues: 8 закрытых (SF-01, SF-02, SF-04–SF-09), 5 открытых (SF-03, SF-10–SF-13). Обновлены критерии и доказательства восьми задач. Доступ API к GitHub Projects требует дополнительного scope `read:project`; наличие отдельной доски не подтверждено.
+
+### Ограничения
+
+- Email: SMTP отложен, отправка и подтверждение письма новым hosted-пользователем не проверены. Google OAuth выключен до согласованной настройки.
+- GigaChat: личный доступ разрешён для одной контролируемой синтетической группы. Для других групп доступны статистика и шаблоны; учебные условия широкого многопользовательского использования требуют согласования.
+- Полная hosted-регрессия с двумя изолированными сессиями и устройством тестировщика без VPN ещё не подтверждена.
+- Автономный стенд проверен при ограничении внешних HTTP(S) в Node и после холодного старта с локальными зависимостями. Физическое отключение интернета остаётся непроверенным.
+- Финансовое приложение учитывает факты расходов и возвратов в RUB; реальных переводов и банковской интеграции нет. Прогноз является статистической оценкой.
+- Приватность репозитория сохранена. Публичный Git — отдельное согласование владельца после проверки прав на материалы и персональных метаданных.
+
+### До защиты
+
+| Приоритет | Задача | Критерий готовности |
+|---|---|---|
+| P0 | SF-03 — доступ для тестировщиков | Согласованный способ входа для пилота; проверить реальную регистрацию/подтверждение email либо Google OAuth, если владелец выберет его; не отключать подтверждение email; проверить две сессии. |
+| P0 | SF-10 — внешняя приёмка | Реальный тестировщик проходит вход, группу, расходы, долги и AI/fallback с устройства без VPN; записать результат. Сохранить ограниченный текущий AI-доступ до утверждения учебных условий. |
+| P0 | SF-11 — пилот | Не менее 10 разных реальных участников с согласием проходят сценарий; сохранить обезличенные метрики, анкеты и дефекты. Синтетические аккаунты сами по себе не считаются участниками. |
+| P1 | SF-12 — регрессия | B завершает визуальное ревью, команда устраняет только блокирующие дефекты пилота; повторяет CI и актуальные сквозные проверки на ПК и телефоне. |
+| P1 | SF-13 — материалы | Согласовать срок и формат, подтвердить трекер, подготовить презентацию, скринкаст и 7-минутную репетицию с ответами на вопросы; выполнить финальную репетицию автономного стенда по возможности и отдельно согласовать публичность Git. |
+
+Дальнейшие действия выполняются по этому списку. Новый функционал выносится в
+последующий этап после защиты.

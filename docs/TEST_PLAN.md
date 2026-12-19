@@ -216,3 +216,26 @@ The incoming main history includes the merged defense PR #14 (`465e3e2`) and dev
   GigaChat calls were made; limits, Auth, RLS and schema were preserved.
   Restricted live reminder acceptance passed; hosted cross-group testing
   remains pending.
+
+## Checkpoint 10 — MVP freeze verification
+
+The functional baseline is `f736f23` with actual Production reminder
+acceptance documented by `9c00be7`. Fresh local lint, typecheck, all 166 tests
+and production build passed in mock configuration. The functional baseline's
+GitHub CI and Vercel deployment were verified as successful.
+
+The Git history audit covered all available refs. Gitleaks reported no leaks.
+The supplementary audit of the 478 local Git objects (25 commits and 286
+blobs before the freeze documentation commit) found no exact matches to 12
+known local credential or digest values and no forbidden paths. An initial
+dotenv-parser match was traced to an SQL expression in a local SQL file and
+excluded after separating SQL digest extraction. Git author metadata remains
+intact, and the sole tracked binary matches the previously reviewed image.
+Only `.env.example` is tracked among environment files.
+
+Read-only hosted verification confirmed seven applied migrations and RLS on
+all 13 application tables, with anonymous SELECT denied. Advisor still reports
+five intentional private-table INFO and one existing leaked-password WARN.
+No migrations, settings or GigaChat requests were performed for the freeze.
+See the [canonical freeze checklist](BACKLOG.md#checkpoint-10--mvp-feature-freeze)
+for completed functionality and pending pilot/defense acceptance.
