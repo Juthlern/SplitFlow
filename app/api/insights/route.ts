@@ -4,13 +4,13 @@ import { generateReminder, readInsightInputs, refreshInsight } from "@/lib/ai/ru
 import { boundedJson } from "@/lib/ai/transport";
 import { groupDebts, readGroupLedger } from "@/lib/supabase/ledger";
 import { createClient } from "@/lib/supabase/server";
+import { isAllowedAppOrigin } from "@/lib/supabase/config";
 
 const json = (body: object, status = 200) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (origin && new URL(request.url).origin !== origin) return json({ error: "Запрос отклонён." }, 403);
+  if (!isAllowedAppOrigin(request.headers.get("origin"))) return json({ error: "Запрос отклонён." }, 403);
   try {
     const supabase = await createClient();
     const { data } = await supabase.auth.getClaims();

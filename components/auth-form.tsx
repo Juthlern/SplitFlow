@@ -5,8 +5,12 @@ import { signIn, signInWithGoogle, signUp } from "@/app/auth/actions";
 export function AuthForm({ register = false }: { register?: boolean }) {
   return (
     <>
-      <ActionForm action={signInWithGoogle} submit="Продолжить с Google" />
-      <p className="text-sm text-slate-600">Или используйте email и пароль</p>
+      {process.env.SPLITFLOW_DEFENSE !== "1" && (
+        <>
+          <ActionForm action={signInWithGoogle} submit="Продолжить с Google" />
+          <p className="text-sm text-slate-600">Или используйте email и пароль</p>
+        </>
+      )}
       <ActionForm action={register ? signUp : signIn} submit={register ? "Зарегистрироваться" : "Войти"}>
         {register && (
           <label>

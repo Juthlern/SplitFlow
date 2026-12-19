@@ -94,3 +94,13 @@ SF-03 and SF-10 remain open pending their acceptance checks.
 - [ ] Owner creates Google Cloud OAuth client in Testing, configures Supabase Google provider and registers exact OAuth callback URLs using [the setup guide](GOOGLE_OAUTH.md).
 - [ ] Obtain approval to apply migration and deploy the reviewed feature.
 - [ ] Verify real Google sign-in, cancellation, repeat login, two isolated sessions and mobile Production flow; then begin the ten-participant pilot.
+
+## Checkpoint 07 — Defense readiness
+
+- [x] Prepare the dedicated local Supabase stack and apply all eight repository migrations. Verify 13 RLS-enabled app tables and real synthetic Auth sessions.
+- [x] Seed the demonstration using authenticated financial RPCs, and verify group, invite, expense, balance, settlement, budget, forecast, mock AI, template reminder and isolation via actual local Next production forms/API.
+- [x] Fix AI Origin validation for the local canonical address. Pass lint, typecheck, 121 unit tests and production build.
+- [x] Verify cold stop/start rehearsal with cached images and dependencies, and blocked external HTTP(S) in the Node app process. Owner configured and verified dedicated Windows Firewall protection for published ports.
+- [x] Document the [defense setup and Cloud.ru feasibility](DEFENSE.md). Registration/grant or balance, Artifact Registry pricing and cloud-to-Supabase connectivity block further Cloud.ru evaluation without owner approval.
+- [ ] Optional final hardware check, deferred by owner: complete a physical no-internet/no-VPN cold rehearsal using `Rehearse`.
+- [ ] Complete actual pilot sessions and prepare presentation and demo evidence. Hosted email confirmation and real OAuth still await their respective settings.

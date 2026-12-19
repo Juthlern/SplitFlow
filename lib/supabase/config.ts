@@ -7,3 +7,7 @@ export function getSupabaseConfig() {
 export function getAppOrigin() {
   return process.env.APP_ORIGIN || "http://localhost:3000";
 }
+
+export function isAllowedAppOrigin(origin: string | null) {
+  return origin === null || origin === new URL(getAppOrigin()).origin;
+}
