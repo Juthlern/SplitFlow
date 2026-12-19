@@ -4,6 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "./database.types";
 import { getSupabaseConfig } from "./config";
+import { withoutProviderTokens } from "./auth-transport";
 
 /**
  * Especially important if using Fluid compute: Don't put this client in a
@@ -19,7 +20,7 @@ async function createWithHeaders(headers?: Record<string, string>) {
     config.url,
     config.key,
     {
-      global: { headers },
+      global: { headers, fetch: withoutProviderTokens(config.url) },
       cookies: {
         getAll() {
           return cookieStore.getAll();

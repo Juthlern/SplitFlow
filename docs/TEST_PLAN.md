@@ -40,3 +40,57 @@ Unit tests exercise all three prompt tones, literal placeholder substitution, re
 ## Checkpoint 06A — repository checks
 
 [GitHub Actions](../.github/workflows/ci.yml) runs a clean `npm ci`, lint, typecheck, unit tests and the production build on Node.js 24 for changes to `main` and pull requests targeting it. It uses `AI_PROVIDER=mock` and read-only repository permissions. Supabase integration scripts and hosted Auth checks run separately with controlled fixtures. The deployment smoke after approval should check the external URL, registration with a controlled inbox, login, two isolated group sessions and the mock analysis and reminder flows. Use at least one network without a VPN for the external URL check.
+
+## Checkpoint 06B — Production and pilot
+
+Observed at [Production](https://split-flow-zeta.vercel.app) on 2026-12-19: landing, registration and login returned HTTP 200; anonymous `/groups` returned 307 to `/login`; anonymous POST to `/api/insights` returned 401. Browser console showed no warnings or errors on public pages. The invalid confirmation callback returned 307 to the wrong origin (`https://split-flow.vercel.app/login?notice=confirmation`), whose login page returned 404. Correct the Production environment and redeploy before testing real email. Public Supabase Auth settings report email and registration enabled, automatic confirmation disabled. Database checks found zero user/group records and 13 RLS-enabled tables. Authenticated Production and mobile group testing are pending.
+
+Recheck: Production `/auth/confirm` now returns 307 to the correct origin. Owner deferred SMTP because a dedicated sender is unavailable and chose Google OAuth for the pilot. The email/password delivery test remains open.
+
+### Сценарий пилота
+
+Набрать 12–15 добровольцев для не менее 10 завершённых индивидуальных сессий. Получить согласие на обезличенные записи результатов. Разделить участников на пары или тройки. Использовать только вымышленные расходы. Один участник проверяет внешний адрес без VPN. Ведущий фиксирует время и помогает только после самостоятельной попытки.
+
+| Задание | Проверяемый результат | Целевое время |
+|---|---|---|
+| Регистрация и вход | Вход через Google успешен, callback открывает нужный домен и страницу групп, профиль создан | 5 мин |
+| Создание/вступление | Владелец создаёт группу, участник вступает, видны оба | 3 мин |
+| Расход | 300 ₽ на двоих, доли по 150 ₽; затем изменить сумму на 400 ₽, отдельно создать и удалить второй расход | 4 мин |
+| Долг и возврат | Долг 200 ₽, после учёта 50 ₽ остаток 150 ₽ | 2 мин |
+| Бюджет и графики | Владелец устанавливает 1000 ₽, потрачено 400 ₽ (40%). Внесены расходы минимум за два завершённых дня для проверки прогноза | 3 мин |
+| AI | Видна маркировка mock, подготовлено и скопировано редактируемое напоминание | 3 мин |
+| Изоляция | Посторонний участник не видит чужую группу даже по прямой ссылке | 1 мин |
+
+Целевые критерии пилота: не менее 10 завершённых сессий, не менее 90% успешно выполненных заданий без подсказки, 100% верных контрольных денежных расчётов и отказов в чужом доступе. Успех Google OAuth оценивается по фактическому созданию сессии и открытию защищённой страницы. Доставку и подтверждение email/password проверить отдельно после настройки SMTP. Прогноз проверяется при достаточной истории; иначе ожидается сообщение о недостатке данных. Любой дефект изоляции блокирует дальнейший пилот.
+
+### Форма обратной связи
+
+Код участника (P01–P15), устройство/браузер, тип сети (без VPN/с VPN), по каждому заданию — результат (самостоятельно/с подсказкой/неуспех), длительность, описание затруднения. Итоговые вопросы:
+
+1. Насколько легко было начать работу? (1–5)
+2. Насколько понятны расходы, долги и возвраты? (1–5)
+3. Насколько понятен бюджет и прогноз? (1–5)
+4. Насколько полезны AI-подсказка и напоминание? (1–5)
+5. Что оказалось непонятным или мешало? Что хотелось бы улучшить?
+
+Хранить результаты по кодам участников, исключить email и реальные расходы из отчёта. Зафиксировать дефект, шаги воспроизведения, серьёзность и итог повторного теста. Это план пилота, фактические пользовательские сессии ещё не проводились.
+
+### Google OAuth verification
+
+Automated tests use the real installed SSR client's PKCE challenge and cookie handling with a mocked HTTP transport. They verify the code/verifier match, persisted Supabase session, removal of Google provider tokens, missing verifier on replay, fixed callback destinations, cancellation, invalid parameters, expired codes and transport failures. A disposable PostgreSQL 18 instance with minimal Supabase Auth role/function fixtures successfully applied the seven existing migrations and the new profile migration. Synthetic users exercised Google name selection, fallback and length, unchanged existing email profile, creation/joining of a group and cross-group RLS denial. This is a local SQL test with synthetic identities, not a live Google signup.
+
+Verification results: lint, typecheck, 119 unit tests and production build passed. Local production HTTP smoke verified both Google and password forms on `/login` and `/register` (200), missing/cancelled/unverifiable OAuth callback redirects (307 to the configured origin with no-store and no-referrer) and protected `/groups` redirect (307 to login).
+
+After the owner configures Google, apply the migration with approval, deploy the reviewed app and run the live browser checklist in [GOOGLE_OAUTH.md](GOOGLE_OAUTH.md#3-развёртывание-и-проверка). Verify a controlled account first, then two independent identities and a mobile session. Record actual results before SF-03/SF-10 acceptance.
+
+## Checkpoint 07 — autonomous defense
+
+Run `pwsh -NoProfile -File scripts/defense.ps1 Rehearse` on the prepared Windows machine. The integration check posts actual HTML server-action forms to the local Next production server, keeps three independent browser-equivalent cookie jars, and validates the persistent database through each user's publishable-key session. It creates a separate synthetic test group per run.
+
+Verified with official local Supabase CLI 3.7.0 / PostgreSQL 17.12: eight applied migrations, 13 RLS-enabled app tables, confirmed synthetic identities, real password login, protected redirect, group creation/invitation/join, outsider rejection, expense creation and 50.50/50.51 allocation (101.01 RUB total), creator-only edit/delete, budget owner check, forecast and dashboard, settlement accounting, mock AI analysis + editable template, forbidden cross-origin AI request and independent sign-out. The private AI daily usage count remained zero. Lint, typecheck, 121 unit tests and production build passed.
+
+A cold stop/start rehearsal passed using cached Docker images and installed npm dependencies with Node external HTTP(S) explicitly blocked. The final run also checked rendered page resource URLs for external browser assets. An independent host and PostgreSQL-container network probe still reached the internet during that run. The owner chose to defer physical network disconnection and use the process-isolated rehearsal for this checkpoint. Local Auth confirms email verification remains enabled; public hosted email delivery and real Google OAuth remain separate open tests.
+
+## Handoff review checks
+
+Google OAuth is opt-in. Unit tests cover the disabled action and callback, explicit enablement, defense override and unchanged email/password sign-in and confirmation-based signup. Local production HTTP smoke with defense mode off and Google disabled confirmed `/login` and `/register` returned 200 with password forms and no Google button. Disabled OAuth and empty confirmation callbacks redirected to their respective login notices, and anonymous `/groups` redirected to login. Lint, typecheck, 125 unit tests and production build passed. The local Supabase cold rehearsal passed again with real email/password sessions, group/finance flows, mock AI, isolation and process-scoped external HTTP(S) restriction. Hosted email delivery and real Google OAuth are still pending owner configuration.

@@ -73,3 +73,56 @@ Open owner decisions are tracked in [D03](DECISIONS.md).
 - [ ] Obtain approval for a Vercel import, confirm the owner can deploy on Hobby and set the canonical URL plus exact Auth callback.
 - [ ] Verify delivery to a controlled test inbox before opening hosted registration for the pilot.
 - [ ] Verify institutional access, TLS and provider egress before enabling live AI on a deployment. Start the pilot preparation with mock mode.
+
+## Checkpoint 06B — Production and authentication
+
+- [x] Confirm Vercel deployment succeeded for baseline `8a4317d`. Owner confirmed the production URL; public landing, login and signup return HTTP 200, guest groups redirect to login and guest insights return 401.
+- [x] Verify Supabase Auth email enabled, signup enabled and automatic email confirmation disabled. All 13 application tables have RLS; Advisor reports five informational private-table notices.
+- [x] Correct Production `APP_ORIGIN` to `https://split-flow-zeta.vercel.app` and redeploy. Verified 307 redirect from the existing confirmation callback to the correct production origin.
+- [ ] SMTP deferred by owner. Configure an approved sender later and verify actual email signup delivery and confirmation.
+- [ ] Run authenticated Production flows with disposable synthetic groups and accounts, including mock AI, isolation and mobile screens. Verify external access from a network without VPN.
+- [x] Prepare the ten-participant pilot protocol and feedback form in [TEST_PLAN.md](TEST_PLAN.md#checkpoint-06b--production-and-pilot).
+- [ ] Obtain institutional live AI credentials, verified TLS chain and runtime egress before enabling GigaChat in Production.
+
+SF-03 and SF-10 remain open pending their acceptance checks.
+
+### Google OAuth — pilot authorization
+
+- [x] Implement the server OAuth action and callback on both Auth pages, fixed redirect origin, generic errors and removal of Google provider tokens before session persistence.
+- [x] Test profile trigger migration locally with the prior seven migrations, Google and email profiles, group membership and RLS across isolated users in a disposable PostgreSQL cluster.
+- [x] Pass 119 unit tests, lint, typecheck and production build. Smoke-test both Auth forms and the fixed OAuth failure redirect on a local production server.
+- [ ] Owner creates Google Cloud OAuth client in Testing, configures Supabase Google provider and registers exact OAuth callback URLs using [the setup guide](GOOGLE_OAUTH.md).
+- [ ] Obtain approval to apply migration and deploy the reviewed feature.
+- [ ] Verify real Google sign-in, cancellation, repeat login, two isolated sessions and mobile Production flow; then begin the ten-participant pilot.
+
+## Checkpoint 07 — Defense readiness
+
+- [x] Prepare the dedicated local Supabase stack and apply all eight repository migrations. Verify 13 RLS-enabled app tables and real synthetic Auth sessions.
+- [x] Seed the demonstration using authenticated financial RPCs, and verify group, invite, expense, balance, settlement, budget, forecast, mock AI, template reminder and isolation via actual local Next production forms/API.
+- [x] Fix AI Origin validation for the local canonical address. Pass lint, typecheck, 121 unit tests and production build.
+- [x] Verify cold stop/start rehearsal with cached images and dependencies, and blocked external HTTP(S) in the Node app process. Owner configured and verified dedicated Windows Firewall protection for published ports.
+- [x] Document the [defense setup and Cloud.ru feasibility](DEFENSE.md). Registration/grant or balance, Artifact Registry pricing and cloud-to-Supabase connectivity block further Cloud.ru evaluation without owner approval.
+- [ ] Optional final hardware check, deferred by owner: complete a physical no-internet/no-VPN cold rehearsal using `Rehearse`.
+- [ ] Complete actual pilot sessions and prepare presentation and demo evidence. Hosted email confirmation and real OAuth still await their respective settings.
+
+## Передача проекта — приоритеты
+
+Предлагаемое распределение между разработчиком A (владелец) и B (Lizaswer). Владельцы задач подтверждаются в команде. Действующие [GitHub Issues](https://github.com/Juthlern/SplitFlow/issues) сохраняют исходные статусы.
+
+| Приоритет | Задача | Предложенный ответственный | Критерий готовности |
+|---|---|---|---|
+| P0 | Ревью Checkpoint 07 и доступ B | A + B | Приглашение Write принято, ветка клонирована, CI зелёный, B самостоятельно запустил локальный стенд, замечания PR обработаны, merge согласован. |
+| P0 | SF-03 — авторизация для пилота | A | Настроены Google OAuth, точные callbacks и тестовый доступ; новая миграция применена после согласования; вход, выход, повторный вход и изоляция двух сессий проверены. Отдельно остаётся доставка hosted email при доступном SMTP. |
+| P0 | SF-10 — доступный Production | A | После согласованного merge и развёртывания успешно проверены канонический URL, регистрация/вход, группы и mock AI из сети тестировщика без VPN. |
+| P1 | SF-04/SF-06/SF-09, UX-ревью | B | Согласованы дизайн и ответственность за компоненты; на телефоне/ПК проверены формы, навигация, бюджет, диаграммы, состояния ошибок и AI. Критичные дефекты заведены в SF-12. |
+| P1 | SF-11 — пилот | B, A помогает | Не менее 10 реальных участников прошли сценарии, собраны согласие, обезличенная обратная связь, доля успешных заданий и список дефектов. Синтетические аккаунты сами по себе не считаются участниками. |
+| P1 | SF-12 — регрессия | A + B | Исправлены блокирующие дефекты пилота, повторены сценарии и четыре проверки CI, записаны доказательства. |
+| P1 | SF-13 — защита и материалы | B — оформление; A — техническое демо | Готовы презентация, скринкаст, трекер, инструкция автономного стенда и 7-минутная репетиция. Публичность Git согласуется отдельно после финального аудита. |
+| P2 | Живой AI в Production | A | Получен разрешённый учебный доступ GigaChat, проверены TLS, квоты и обезличенный контекст. Есть подтверждённая реальная демонстрация; mock остаётся для защиты. |
+| P2 | Дополнительный Cloud.ru | A | Только после согласования регистрации, квот и Registry подтверждены стоимость и серверный доступ к Supabase. Для текущей защиты используется локальный стенд. |
+
+Ближайшие действия: B принимает приглашение и ревьюит Checkpoint 07; A координирует Google/Supabase и deployment после одобрения; B проверяет UI и готовит материалы пилота; затем совместно выполняются SF-11 и SF-12. SMTP, учебный AI и Cloud.ru не блокируют ревью автономного стенда.
+
+- [x] Prepare onboarding and proposed responsibilities with explicit acceptance criteria.
+- [x] Make Google OAuth opt-in and verify the ordinary email/password and protected route behavior locally (125 unit tests and production build).
+- [ ] Complete branch publication and draft PR review; B accepts the pending collaborator invitation. Merge requires owner approval.
