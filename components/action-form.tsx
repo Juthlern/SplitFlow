@@ -2,6 +2,7 @@
 
 import { useActionState, type ReactNode } from "react";
 import type { FormState } from "@/lib/forms";
+import { CopyInviteCode } from "@/components/copy-invite-code";
 
 export function ActionForm({
   action,
@@ -23,7 +24,7 @@ export function ActionForm({
       {state.inviteCode && (
         <p role="status" className="text-sm">
           Скопируйте код приглашения. Он показывается один раз.
-          <code className="mt-1 block break-all rounded bg-slate-100 p-2">{state.inviteCode}</code>
+          <CopyInviteCode code={state.inviteCode} />
         </p>
       )}
     </form>
