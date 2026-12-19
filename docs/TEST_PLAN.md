@@ -204,4 +204,15 @@ The incoming main history includes the merged defense PR #14 (`465e3e2`) and dev
   locally in mock mode. No live GigaChat request or Production change was made.
   Read-only Supabase verification on the same UTC day confirmed usage remains
   4/40 and 4/5, zero active leases and one cached analysis.
-  Publish and run the restricted live reminder only with owner approval.
+- Owner authorized publishing `f736f23` and the final daily request on
+  2026-12-19 UTC. Main was fast-forwarded, GitHub CI passed and Vercel
+  Production was Ready/Current (18 seconds). Independent read-only ledger
+  calculation for the agreed synthetic group showed Pilot 02 owes Pilot 01
+  45,000 kopecks. Exactly one neutral reminder was prepared in the authenticated
+  creditor session. The browser displayed source GigaChat, Pilot 02 and
+  450.00 RUB, matching the ledger. The draft remained editable and copyable.
+  Final counters were 5/40 app and 5/5 user (4 → 5), active leases 0,
+  one unchanged analysis cache entry with 395 reported tokens. No additional
+  GigaChat calls were made; limits, Auth, RLS and schema were preserved.
+  Restricted live reminder acceptance passed; hosted cross-group testing
+  remains pending.

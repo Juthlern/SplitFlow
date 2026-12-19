@@ -139,5 +139,5 @@ SF-03 and SF-10 remain open pending their acceptance checks.
 - [x] Implement privacy-preserving reminder fallback diagnostics and align the prompt with the strict validator. Verify the release locally without model requests.
 - [x] Deploy the diagnostics release and run one separately approved live reminder. The safe Production event confirms a missing exact name placeholder (`nameCount=0`, `amountCount=1`); the validator returned the template. The shared counter increased exactly once (3 → 4), with no active leases.
 - [x] Implement the owner-approved server-owned template. Validate anonymous model wording without placeholders, construct a tone-specific template with both required fields, validate the full template and substitute locally. Pass 166 unit tests and all release checks.
-- [ ] Publish the server-template release and perform one separately approved live reminder. Confirm the GigaChat source, exact debt and correct quota/cache behavior.
-- [ ] Verify successful live GigaChat reminder and hosted cross-group isolation. Keep public pilot and email/Google acceptance open.
+- [x] Publish the server-template release `f736f23` and perform one separately approved live neutral reminder. Production displayed GigaChat as the source, the synthetic debtor and exact amount matched the independent ledger calculation, counters increased 4 → 5 and the analysis cache was preserved.
+- [ ] Complete hosted cross-group isolation and public pilot acceptance. Keep email/Google acceptance open.
