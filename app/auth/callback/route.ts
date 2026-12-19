@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAppOrigin, getSupabaseConfig } from "../../../lib/supabase/config";
+import { getAppOrigin, getSupabaseConfig, isGoogleOAuthEnabled } from "../../../lib/supabase/config";
 import { createClient } from "../../../lib/supabase/server";
 
 export async function GET(request: Request) {
@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   const flowId = params.get("sb_flow_id");
   let signedIn = false;
 
-  if (getSupabaseConfig() && code?.trim() && params.getAll("code").length === 1
+  if (isGoogleOAuthEnabled() && getSupabaseConfig() && code?.trim() && params.getAll("code").length === 1
       && !params.has("error") && !params.has("error_code") && !params.has("error_description")
       && params.getAll("sb_flow_id").length <= 1
       && (flowId === null || /^[\w-]{8,64}$/.test(flowId))) {

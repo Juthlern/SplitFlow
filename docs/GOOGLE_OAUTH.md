@@ -50,7 +50,7 @@ OAuth (Open Authorization) позволяет участнику войти с �
 4. Оставьте Email provider, Confirm email и существующие политики RLS включёнными.
 5. Согласуйте применение новой миграции `20261219010000_checkpoint06b_google_profile.sql` через версионируемый Supabase migration workflow до первой регистрации Google. Она даёт новым участникам отображаемое имя; существующие профили сохраняются. После применения сверить историю облака и репозитория.
 
-Client Secret используется только самим Supabase Auth. В Vercel и `.env.local` достаточно уже существующих Supabase URL, publishable key и `APP_ORIGIN`; Google-учётные данные туда добавлять не требуется. Запускать SMTP до пилота необязательно.
+Client Secret используется только самим Supabase Auth. В Vercel и `.env.local` достаточно уже существующих Supabase URL, publishable key и `APP_ORIGIN`; Google-учётные данные туда добавлять не требуется. По умолчанию кнопки, серверный OAuth action и callback отключены через `GOOGLE_OAUTH_ENABLED=false`. После успешной настройки провайдера и согласования развёртывания задайте `GOOGLE_OAUTH_ENABLED=true` на сервере и пересоберите приложение. В режиме защиты Google остаётся отключённым. SMTP остаётся отдельной задачей.
 
 ## 3. Развёртывание и проверка
 

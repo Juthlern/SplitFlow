@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { signInWithGoogle } from "./actions";
+import { signIn, signInWithGoogle, signUp } from "./actions";
 
-const mocks = vi.hoisted(() => ({ signInWithOAuth: vi.fn(), redirect: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  signInWithOAuth: vi.fn(), signInWithPassword: vi.fn(), signUp: vi.fn(), redirect: vi.fn(),
+}));
 vi.mock("../../lib/supabase/server", () => ({
-  createClient: async () => ({ auth: { signInWithOAuth: mocks.signInWithOAuth } }),
+  createClient: async () => ({ auth: {
+    signInWithOAuth: mocks.signInWithOAuth, signInWithPassword: mocks.signInWithPassword, signUp: mocks.signUp,
+  } }),
 }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
@@ -15,10 +19,43 @@ describe("Google sign-in action", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", projectUrl);
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "synthetic-publishable-key");
     vi.stubEnv("APP_ORIGIN", appOrigin);
+    vi.stubEnv("GOOGLE_OAUTH_ENABLED", "true");
+    vi.stubEnv("SPLITFLOW_DEFENSE", "");
     mocks.signInWithOAuth.mockReset().mockResolvedValue({ data: { url: authorizationUrl }, error: null });
     mocks.redirect.mockReset().mockImplementation(() => { throw new Error("framework redirect"); });
   });
   afterEach(() => vi.unstubAllEnvs());
+
+  it("does not start Google OAuth by default or in defense mode", async () => {
+    vi.stubEnv("GOOGLE_OAUTH_ENABLED", undefined);
+    expect(await signInWithGoogle()).toHaveProperty("error");
+    vi.stubEnv("GOOGLE_OAUTH_ENABLED", "true");
+    vi.stubEnv("SPLITFLOW_DEFENSE", "1");
+    expect(await signInWithGoogle()).toHaveProperty("error");
+    expect(mocks.signInWithOAuth).not.toHaveBeenCalled();
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("retains email sign-in and confirmation-based registration while Google is disabled", async () => {
+    vi.stubEnv("GOOGLE_OAUTH_ENABLED", "false");
+    mocks.signInWithPassword.mockReset().mockResolvedValue({ error: null });
+    mocks.signUp.mockReset().mockResolvedValue({ data: { session: null }, error: null });
+    const form = new FormData();
+    form.set("email", "synthetic@example.org");
+    form.set("password", "synthetic-password");
+    await expect(signIn({}, form)).rejects.toThrow("framework redirect");
+    expect(mocks.signInWithPassword).toHaveBeenCalledExactlyOnceWith({
+      email: "synthetic@example.org", password: "synthetic-password",
+    });
+    expect(mocks.redirect).toHaveBeenCalledExactlyOnceWith("/groups");
+    form.set("displayName", "Синтетический участник");
+    expect(await signUp({}, form)).toHaveProperty("message");
+    expect(mocks.signUp).toHaveBeenCalledExactlyOnceWith({
+      email: "synthetic@example.org", password: "synthetic-password",
+      options: { data: { display_name: "Синтетический участник" }, emailRedirectTo: appOrigin + "/auth/confirm" },
+    });
+    expect(mocks.signInWithOAuth).not.toHaveBeenCalled();
+  });
 
   it("requests only identity scopes and a fixed callback on the server", async () => {
     await expect(signInWithGoogle()).rejects.toThrow("framework redirect");

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { ActionForm } from "./action-form";
 import { signIn, signInWithGoogle, signUp } from "@/app/auth/actions";
+import { isGoogleOAuthEnabled } from "@/lib/supabase/config";
 
 export function AuthForm({ register = false }: { register?: boolean }) {
   return (
     <>
-      {process.env.SPLITFLOW_DEFENSE !== "1" && (
+      {isGoogleOAuthEnabled() && (
         <>
           <ActionForm action={signInWithGoogle} submit="Продолжить с Google" />
           <p className="text-sm text-slate-600">Или используйте email и пароль</p>

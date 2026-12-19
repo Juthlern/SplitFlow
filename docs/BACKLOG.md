@@ -104,3 +104,25 @@ SF-03 and SF-10 remain open pending their acceptance checks.
 - [x] Document the [defense setup and Cloud.ru feasibility](DEFENSE.md). Registration/grant or balance, Artifact Registry pricing and cloud-to-Supabase connectivity block further Cloud.ru evaluation without owner approval.
 - [ ] Optional final hardware check, deferred by owner: complete a physical no-internet/no-VPN cold rehearsal using `Rehearse`.
 - [ ] Complete actual pilot sessions and prepare presentation and demo evidence. Hosted email confirmation and real OAuth still await their respective settings.
+
+## Передача проекта — приоритеты
+
+Предлагаемое распределение между разработчиком A (владелец) и B (Lizaswer). Владельцы задач подтверждаются в команде. Действующие [GitHub Issues](https://github.com/Juthlern/SplitFlow/issues) сохраняют исходные статусы.
+
+| Приоритет | Задача | Предложенный ответственный | Критерий готовности |
+|---|---|---|---|
+| P0 | Ревью Checkpoint 07 и доступ B | A + B | Приглашение Write принято, ветка клонирована, CI зелёный, B самостоятельно запустил локальный стенд, замечания PR обработаны, merge согласован. |
+| P0 | SF-03 — авторизация для пилота | A | Настроены Google OAuth, точные callbacks и тестовый доступ; новая миграция применена после согласования; вход, выход, повторный вход и изоляция двух сессий проверены. Отдельно остаётся доставка hosted email при доступном SMTP. |
+| P0 | SF-10 — доступный Production | A | После согласованного merge и развёртывания успешно проверены канонический URL, регистрация/вход, группы и mock AI из сети тестировщика без VPN. |
+| P1 | SF-04/SF-06/SF-09, UX-ревью | B | Согласованы дизайн и ответственность за компоненты; на телефоне/ПК проверены формы, навигация, бюджет, диаграммы, состояния ошибок и AI. Критичные дефекты заведены в SF-12. |
+| P1 | SF-11 — пилот | B, A помогает | Не менее 10 реальных участников прошли сценарии, собраны согласие, обезличенная обратная связь, доля успешных заданий и список дефектов. Синтетические аккаунты сами по себе не считаются участниками. |
+| P1 | SF-12 — регрессия | A + B | Исправлены блокирующие дефекты пилота, повторены сценарии и четыре проверки CI, записаны доказательства. |
+| P1 | SF-13 — защита и материалы | B — оформление; A — техническое демо | Готовы презентация, скринкаст, трекер, инструкция автономного стенда и 7-минутная репетиция. Публичность Git согласуется отдельно после финального аудита. |
+| P2 | Живой AI в Production | A | Получен разрешённый учебный доступ GigaChat, проверены TLS, квоты и обезличенный контекст. Есть подтверждённая реальная демонстрация; mock остаётся для защиты. |
+| P2 | Дополнительный Cloud.ru | A | Только после согласования регистрации, квот и Registry подтверждены стоимость и серверный доступ к Supabase. Для текущей защиты используется локальный стенд. |
+
+Ближайшие действия: B принимает приглашение и ревьюит Checkpoint 07; A координирует Google/Supabase и deployment после одобрения; B проверяет UI и готовит материалы пилота; затем совместно выполняются SF-11 и SF-12. SMTP, учебный AI и Cloud.ru не блокируют ревью автономного стенда.
+
+- [x] Prepare onboarding and proposed responsibilities with explicit acceptance criteria.
+- [x] Make Google OAuth opt-in and verify the ordinary email/password and protected route behavior locally (125 unit tests and production build).
+- [ ] Complete branch publication and draft PR review; B accepts the pending collaborator invitation. Merge requires owner approval.

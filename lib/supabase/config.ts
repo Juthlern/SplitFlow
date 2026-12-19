@@ -11,3 +11,7 @@ export function getAppOrigin() {
 export function isAllowedAppOrigin(origin: string | null) {
   return origin === null || origin === new URL(getAppOrigin()).origin;
 }
+
+export function isGoogleOAuthEnabled() {
+  return process.env.GOOGLE_OAUTH_ENABLED === "true" && process.env.SPLITFLOW_DEFENSE !== "1";
+}

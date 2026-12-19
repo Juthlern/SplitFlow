@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { FormState } from "@/lib/forms";
-import { getAppOrigin, getSupabaseConfig } from "../../lib/supabase/config";
+import { getAppOrigin, getSupabaseConfig, isGoogleOAuthEnabled } from "../../lib/supabase/config";
 import { createClient } from "../../lib/supabase/server";
 
 const credentials = z.object({
@@ -66,6 +66,7 @@ export async function signUp(_state: FormState, formData: FormData): Promise<For
 }
 
 export async function signInWithGoogle(): Promise<FormState> {
+  if (!isGoogleOAuthEnabled()) return { error: "Вход через Google пока недоступен. Используйте email и пароль." };
   const config = getSupabaseConfig();
   if (!config) return { error: "Подключение Supabase ещё не настроено." };
   const failure = { error: "Не удалось начать вход через Google. Попробуйте позже." };

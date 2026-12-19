@@ -1,7 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isAllowedAppOrigin } from "./config";
+import { isAllowedAppOrigin, isGoogleOAuthEnabled } from "./config";
 
 afterEach(() => vi.unstubAllEnvs());
+
+describe("Google provider readiness", () => {
+  it("is opt-in and disabled in the defense environment", () => {
+    vi.stubEnv("GOOGLE_OAUTH_ENABLED", undefined);
+    vi.stubEnv("SPLITFLOW_DEFENSE", "");
+    expect(isGoogleOAuthEnabled()).toBe(false);
+    vi.stubEnv("GOOGLE_OAUTH_ENABLED", "true");
+    expect(isGoogleOAuthEnabled()).toBe(true);
+    vi.stubEnv("SPLITFLOW_DEFENSE", "1");
+    expect(isGoogleOAuthEnabled()).toBe(false);
+  });
+});
 
 describe("configured application origin", () => {
   it("uses the defense address independently of Next's internal hostname", () => {

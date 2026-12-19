@@ -19,6 +19,8 @@ function expectRedirect(response: Response, path: string) {
 describe("Google OAuth callback", () => {
   beforeEach(() => {
     vi.stubEnv("APP_ORIGIN", origin);
+    vi.stubEnv("GOOGLE_OAUTH_ENABLED", "true");
+    vi.stubEnv("SPLITFLOW_DEFENSE", "");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://supabase.example.org");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "synthetic-publishable-key");
     mocks.createClient.mockReset().mockResolvedValue({ auth: { exchangeCodeForSession: mocks.exchangeCodeForSession } });
@@ -26,6 +28,15 @@ describe("Google OAuth callback", () => {
   });
 
   afterEach(() => vi.unstubAllEnvs());
+
+  it("rejects direct calls when Google OAuth is disabled or the defense mode is active", async () => {
+    vi.stubEnv("GOOGLE_OAUTH_ENABLED", undefined);
+    expectRedirect(await GET(callback("?code=synthetic-code")), "/login?notice=oauth");
+    vi.stubEnv("GOOGLE_OAUTH_ENABLED", "true");
+    vi.stubEnv("SPLITFLOW_DEFENSE", "1");
+    expectRedirect(await GET(callback("?code=synthetic-code")), "/login?notice=oauth");
+    expect(mocks.createClient).not.toHaveBeenCalled();
+  });
 
   it("exchanges the code and always redirects to groups on the configured origin", async () => {
     expectRedirect(await GET(callback("?code=synthetic-code&next=//untrusted.example.org")), "/groups");
