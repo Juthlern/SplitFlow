@@ -31,7 +31,11 @@ const errorMessages: Record<string, string> = {
 function authError(code?: string): FormState {
   return { error: code && Object.hasOwn(errorMessages, code)
     ? errorMessages[code]
-    : "Не удалось выполнить запрос. Повторите попытку позже." };
+    : `Не удалось выполнить запрос${code ? ` (код: ${code})` : ""}. Проверьте настройки Supabase и повторите попытку.` };
+}
+
+function connectionError(): FormState {
+  return { error: "Не удалось связаться с сервером авторизации. Проверьте интернет и настройки Supabase." };
 }
 
 export async function signIn(_state: FormState, formData: FormData): Promise<FormState> {
@@ -39,9 +43,14 @@ export async function signIn(_state: FormState, formData: FormData): Promise<For
   const input = credentials.safeParse(Object.fromEntries(formData));
   if (!input.success) return { error: "Укажите корректный email и пароль." };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(input.data);
-  if (error) return authError(error.code);
+  let authErrorResult;
+  try {
+    const supabase = await createClient();
+    authErrorResult = await supabase.auth.signInWithPassword(input.data);
+  } catch {
+    return connectionError();
+  }
+  if (authErrorResult.error) return authError(authErrorResult.error.code);
   redirect("/groups");
 }
 
@@ -51,18 +60,23 @@ export async function signUp(_state: FormState, formData: FormData): Promise<For
   if (!input.success) return { error: "Укажите имя, корректный email и пароль длиной от 8 символов." };
 
   const { email, password, displayName } = input.data;
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: { display_name: displayName },
-      emailRedirectTo: new URL("/auth/confirm", getAppOrigin()).toString(),
-    },
-  });
-  if (error && error.code !== "user_already_exists") return authError(error.code);
-  if (data.session) redirect("/groups");
-  return { message: "Если регистрация доступна для этого адреса, проверьте почту и подтвердите email." };
+  let result;
+  try {
+    const supabase = await createClient();
+    result = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { display_name: displayName },
+        emailRedirectTo: new URL("/auth/confirm", getAppOrigin()).toString(),
+      },
+    });
+  } catch {
+    return connectionError();
+  }
+  if (result.error && result.error.code !== "user_already_exists") return authError(result.error.code);
+  if (result.data.session) redirect("/groups");
+  return { message: "Регистрация почти завершена. Откройте письмо от Supabase, нажмите ссылку подтверждения и затем войдите в SplitFlow. Если письма нет, проверьте папку «Спам»." };
 }
 
 export async function signInWithGoogle(): Promise<FormState> {
