@@ -11,6 +11,8 @@
 
 Адрес Production — [split-flow-zeta.vercel.app](https://split-flow-zeta.vercel.app). Публичные страницы проверены, `APP_ORIGIN` исправлен. Для пилота подготовлен вход через Google, по умолчанию он отключён до проверки конфигурации (`GOOGLE_OAUTH_ENABLED=false`). [Инструкция Google OAuth](docs/GOOGLE_OAUTH.md). Доставка писем через SMTP отложена. Статус и сценарий пилота находятся в [тест-плане](docs/TEST_PLAN.md#checkpoint-06b--production-and-pilot).
 
+Сценарий защиты на 7 минут, live-demo и вопросы собраны в [презентации](docs/PRESENTATION.md).
+
 Нужны Node.js 24 и npm. Установите зависимости по `package-lock.json` и запустите сервер разработки.
 
 ```powershell
