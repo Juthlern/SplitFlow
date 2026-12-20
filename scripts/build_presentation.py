@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import qrcode
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -8,6 +9,9 @@ from pptx.util import Inches, Pt
 
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "SplitFlow_defense.pptx"
+QR_DIR = OUT.parent / ".presentation-assets"
+PROJECT_URL = "https://split-flow-zeta.vercel.app"
+GITHUB_URL = "https://github.com/Juthlern/SplitFlow"
 
 NAVY = RGBColor(10, 25, 47)
 NAVY_2 = RGBColor(18, 42, 72)
@@ -106,6 +110,16 @@ def card(slide, x, y, w, h, title, body, accent=ORANGE, light=False):
 def add_notes(slide, note):
     # python-pptx does not expose a stable notes API; speaker text stays in the Markdown companion.
     return note
+
+
+def qr_code(value, filename):
+    QR_DIR.mkdir(exist_ok=True)
+    path = QR_DIR / filename
+    code = qrcode.QRCode(version=3, error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=12, border=2)
+    code.add_data(value)
+    code.make(fit=True)
+    code.make_image(fill_color="black", back_color="white").save(path)
+    return path
 
 
 # 1 — cover
@@ -293,13 +307,23 @@ text(slide, "Автономный стенд проверяет расходы, 
 slide = prs.slides.add_slide(blank)
 slide.background.fill.solid(); slide.background.fill.fore_color.rgb = NAVY
 text(slide, "SPLITFLOW", 0.72, 0.6, 2.2, 0.3, 12, ORANGE, True)
-text(slide, "Готовы показать MVP", 0.72, 1.45, 8.8, 0.75, 35, WHITE, True)
-text(slide, "Проверяемые расчёты. Понятный интерфейс.\nAI с контролируемыми границами.", 0.78, 2.55, 7.6, 0.85, 21, MUTED)
-card(slide, 0.78, 4.25, 3.55, 1.45, "Сейчас", "Функциональный MVP и автономная защита", MINT)
-card(slide, 4.88, 4.25, 3.55, 1.45, "Дальше", "Пилот, обратная связь, UX-доработки", ORANGE)
-card(slide, 8.98, 4.25, 3.55, 1.45, "Ограничения", "RUB, ручные возвраты, без автосообщений", MINT)
+text(slide, "Готовы показать MVP", 0.72, 1.25, 6.4, 0.65, 32, WHITE, True)
+text(slide, "Проверяемые расчёты. Понятный интерфейс.\nAI с контролируемыми границами.", 0.78, 2.18, 5.9, 0.85, 18, MUTED)
+card(slide, 0.78, 3.55, 2.75, 1.2, "Сейчас", "Функциональный MVP и автономная защита", MINT)
+card(slide, 3.78, 3.55, 2.75, 1.2, "Дальше", "Пилот, обратная связь, UX-доработки", ORANGE)
+card(slide, 6.78, 3.55, 2.75, 1.2, "Ограничения", "RUB, ручные возвраты, без автосообщений", MINT)
+project_qr = qr_code(PROJECT_URL, "project-qr.png")
+github_qr = qr_code(GITHUB_URL, "github-qr.png")
+shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, 9.95, 1.25, 1.42, 3.85, WHITE, WHITE, True)
+shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, 11.55, 1.25, 1.42, 3.85, WHITE, WHITE, True)
+slide.shapes.add_picture(str(project_qr), Inches(10.08), Inches(1.48), width=Inches(1.16), height=Inches(1.16))
+slide.shapes.add_picture(str(github_qr), Inches(11.68), Inches(1.48), width=Inches(1.16), height=Inches(1.16))
+text(slide, "ПРОЕКТ", 10.02, 2.83, 1.28, 0.25, 9, INK, True, PP_ALIGN.CENTER, margin=0)
+text(slide, "GITHUB", 11.62, 2.83, 1.28, 0.25, 9, INK, True, PP_ALIGN.CENTER, margin=0)
+text(slide, "split-flow-zeta.\nvercel.app", 10.02, 3.28, 1.28, 0.5, 8, NAVY_2, False, PP_ALIGN.CENTER, margin=0)
+text(slide, "github.com/\nJuthlern/SplitFlow", 11.62, 3.28, 1.28, 0.5, 8, NAVY_2, False, PP_ALIGN.CENTER, margin=0)
+text(slide, "Откройте камерой телефона", 10.02, 4.35, 2.95, 0.25, 8, MUTED, False, PP_ALIGN.CENTER, margin=0)
 text(slide, "Вопросы?", 0.78, 6.55, 4.0, 0.45, 24, ORANGE, True)
-text(slide, "split-flow-zeta.vercel.app", 8.2, 6.62, 4.0, 0.3, 13, MUTED, False, PP_ALIGN.RIGHT)
 
 prs.save(OUT)
 print(OUT)
