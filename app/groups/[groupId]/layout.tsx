@@ -12,7 +12,7 @@ export default async function GroupLayout({ children, params }: {
   if (error) throw new Error("Cannot load group navigation.");
 
   return (
-    <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="soft-grid min-h-screen bg-slate-50/80 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <GroupNavigation groupId={groupId} groups={data} />
       <main className="min-w-0">{children}</main>
     </div>

@@ -2,9 +2,37 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    --sf-ink: #172033;
+    --sf-muted: #657187;
+    --sf-line: #dfe5ee;
+    --sf-brand: #4f46e5;
+    --sf-brand-dark: #3730a3;
+    --sf-wash: #f5f7fb;
+  }
+
+  body {
+    background: var(--sf-wash);
+    color: var(--sf-ink);
+  }
+
+  ::selection {
+    background: #c7d2fe;
+    color: #1e1b4b;
+  }
+}
+
 @layer components {
+  .landing {
+    background:
+      radial-gradient(circle at 8% 12%, rgba(199, 210, 254, .7), transparent 28rem),
+      radial-gradient(circle at 88% 18%, rgba(254, 240, 138, .42), transparent 24rem),
+      linear-gradient(135deg, #f8fafc 0%, #eef2ff 52%, #f8fafc 100%);
+  }
+
   .button {
-    @apply inline-flex min-h-10 items-center justify-center rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60;
+    @apply inline-flex min-h-10 items-center justify-center rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-indigo-900/10 transition hover:-translate-y-0.5 hover:bg-indigo-800 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:translate-y-0 disabled:opacity-60;
   }
 
   form label {
@@ -12,11 +40,11 @@
   }
 
   .field, form input:not([type="checkbox"]):not([type="hidden"]), form select, form textarea {
-    @apply mt-1 block min-w-0 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600;
+    @apply mt-1 block min-w-0 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm shadow-slate-900/[0.03] transition placeholder:text-slate-400 focus:border-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-indigo-200;
   }
 
   .panel {
-    @apply min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6;
+    @apply min-w-0 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.035] sm:p-6;
   }
 
   .screen {
@@ -24,6 +52,15 @@
   }
 
   .screen-title {
-    @apply break-words text-2xl font-bold tracking-tight sm:text-3xl;
+    @apply break-words text-3xl font-black tracking-[-0.03em] text-slate-950 sm:text-4xl;
+  }
+
+  .eyebrow {
+    @apply text-xs font-bold uppercase tracking-[0.16em] text-indigo-600;
+  }
+
+  .soft-grid {
+    background-image: linear-gradient(to right, rgba(148, 163, 184, .08) 1px, transparent 1px), linear-gradient(to bottom, rgba(148, 163, 184, .08) 1px, transparent 1px);
+    background-size: 32px 32px;
   }
 }
