@@ -26,12 +26,12 @@ export default async function OverviewPage({ params, searchParams }: {
   return (
     <div className="screen">
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div><p className="mb-1 text-sm font-medium text-indigo-700">Обзор группы</p><h1 className="screen-title">{ledger.group.name}</h1></div>
+        <div><p className="eyebrow mb-2">Обзор группы</p><h1 className="screen-title">{ledger.group.name}</h1></div>
         <Link className="button gap-2" href={base + "/expenses/new"}><Plus size={18} aria-hidden /> Добавить расход</Link>
       </header>
       <div className="grid gap-3 md:grid-cols-3">
         {cards.map(({ title, value, detail }, index) => (
-          <section key={title} className={index === 0 ? "panel border-indigo-700 bg-indigo-700 text-white" : "panel"}>
+          <section key={title} className={index === 0 ? "panel border-indigo-700 bg-indigo-700 text-white shadow-lg shadow-indigo-900/15" : "panel"}>
             <h2 className="text-sm font-medium">{title}</h2>
             <p className="mt-3 break-words text-2xl font-semibold tabular-nums sm:text-3xl">{value}</p>
             <p className={`mt-1 text-sm ${index === 0 ? "text-indigo-100" : "text-slate-600"}`}>{detail}</p>

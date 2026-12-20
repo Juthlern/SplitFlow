@@ -1,16 +1,27 @@
 import Link from "next/link";
+import { ArrowRight, BarChart3, Check, CircleDollarSign, Sparkles, UsersRound } from "lucide-react";
+
+const features = [
+  { icon: CircleDollarSign, title: "Расходы без таблиц", text: "Запишите сумму, категорию и плательщика — доли распределятся автоматически, до последней копейки." },
+  { icon: BarChart3, title: "Понятный баланс", text: "Видно, кто заплатил больше, кому вернуть деньги и какие переводы закроют долги быстрее." },
+  { icon: Sparkles, title: "Подсказки по бюджету", text: "Аналитика показывает привычки трат, прогноз лимита и готовит вежливое напоминание о возврате." },
+];
 
 export default function Home() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-24 sm:px-10 sm:py-32">
-      <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-        SplitFlow
-      </h1>
-      <p className="mt-4 max-w-md text-lg leading-relaxed text-slate-700">
-        Совместный учёт расходов для семей и друзей. Узнайте, кто сколько
-        заплатил и кому нужно вернуть деньги.
-      </p>
-      <Link href="/groups" className="button mt-6">Мои группы</Link>
+    <main className="landing min-h-screen overflow-hidden">
+      <div className="mx-auto max-w-7xl px-5 pb-16 pt-6 sm:px-8 lg:px-12">
+        <nav className="flex items-center justify-between" aria-label="Главная навигация">
+          <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-slate-950"><span className="grid size-9 place-items-center rounded-xl bg-slate-950 text-white shadow-lg shadow-slate-900/15"><CircleDollarSign size={19} aria-hidden /></span>SplitFlow</Link>
+          <div className="flex items-center gap-2 sm:gap-4"><Link href="/login" className="rounded-full px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-white/70">Войти</Link><Link href="/register" className="button rounded-full px-4">Создать группу</Link></div>
+        </nav>
+        <section className="relative grid items-center gap-12 pb-20 pt-20 lg:grid-cols-[1.05fr_.95fr] lg:gap-20 lg:pb-28 lg:pt-28">
+          <div className="relative z-10"><p className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-800"><span className="size-2 rounded-full bg-emerald-500" aria-hidden /> Общие расходы под контролем</p><h1 className="max-w-3xl text-5xl font-black leading-[.98] tracking-[-.055em] text-slate-950 sm:text-6xl lg:text-7xl">Жить вместе проще, когда деньги <span className="text-indigo-700">понятны всем.</span></h1><p className="mt-7 max-w-xl text-lg leading-relaxed text-slate-600 sm:text-xl">SplitFlow помогает семьям и друзьям вести общий бюджет, делить покупки и закрывать долги без неловких разговоров и бесконечных таблиц.</p><div className="mt-9 flex flex-wrap items-center gap-3"><Link href="/register" className="button gap-2 rounded-full px-6 py-3 text-base shadow-lg shadow-indigo-700/20">Начать бесплатно <ArrowRight size={18} aria-hidden /></Link><Link href="/login" className="rounded-full border border-slate-300 bg-white/70 px-6 py-3 text-base font-semibold text-slate-800 hover:border-slate-400 hover:bg-white">У меня уже есть аккаунт</Link></div><p className="mt-5 flex items-center gap-2 text-sm text-slate-500"><Check size={16} className="text-emerald-600" aria-hidden /> Данные группы видят только её участники</p></div>
+          <div className="relative mx-auto w-full max-w-[30rem] lg:max-w-none"><div className="absolute -right-8 -top-14 size-48 rounded-full bg-amber-300/50 blur-3xl" aria-hidden /><div className="absolute -bottom-10 -left-8 size-56 rounded-full bg-indigo-300/50 blur-3xl" aria-hidden /><div className="relative rounded-[2rem] border border-white/80 bg-white/80 p-4 shadow-2xl shadow-indigo-900/10 backdrop-blur sm:p-6"><div className="rounded-[1.5rem] bg-slate-950 p-5 text-white sm:p-7"><div className="flex items-start justify-between gap-4"><div><p className="text-sm text-slate-400">Обзор группы</p><p className="mt-1 text-2xl font-bold">Квартира на Лесной</p></div><span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300">В норме</span></div><div className="mt-8 grid grid-cols-2 gap-3"><div className="rounded-2xl bg-white/10 p-4"><p className="text-xs text-slate-400">Расходы за месяц</p><p className="mt-2 text-2xl font-bold">48 240 ₽</p><p className="mt-1 text-xs text-emerald-300">−8% к прошлому</p></div><div className="rounded-2xl bg-indigo-500 p-4"><p className="text-xs text-indigo-100">Ваш баланс</p><p className="mt-2 text-2xl font-bold">+2 840 ₽</p><p className="mt-1 text-xs text-indigo-100">Вам должны</p></div></div><div className="mt-4 rounded-2xl bg-white/10 p-4"><div className="flex items-center justify-between text-xs text-slate-400"><span>Бюджет на июнь</span><span>64%</span></div><div className="mt-3 h-2 rounded-full bg-white/10"><div className="h-2 w-[64%] rounded-full bg-amber-300" /></div><p className="mt-3 text-sm text-slate-300">Лимит закончится примерно через 11 дней</p></div><div className="mt-4 flex items-center justify-between rounded-2xl bg-white/10 p-4"><div className="flex -space-x-2"><span className="grid size-9 place-items-center rounded-full border-2 border-slate-950 bg-amber-300 text-xs font-bold text-slate-900">АК</span><span className="grid size-9 place-items-center rounded-full border-2 border-slate-950 bg-emerald-300 text-xs font-bold text-slate-900">МС</span><span className="grid size-9 place-items-center rounded-full border-2 border-slate-950 bg-sky-300 text-xs font-bold text-slate-900">ДР</span></div><span className="text-sm text-slate-300">3 участника</span></div></div></div></div>
+        </section>
+        <section className="grid gap-4 border-t border-slate-200/80 py-10 sm:grid-cols-3 sm:gap-6 lg:py-14" aria-label="Возможности SplitFlow">{features.map(({ icon: Icon, title, text }) => <article key={title} className="rounded-3xl bg-white/70 p-6 ring-1 ring-slate-200/70 sm:p-7"><span className="mb-5 grid size-11 place-items-center rounded-2xl bg-indigo-100 text-indigo-700"><Icon size={22} aria-hidden /></span><h2 className="text-xl font-bold tracking-tight text-slate-950">{title}</h2><p className="mt-3 leading-relaxed text-slate-600">{text}</p></article>)}</section>
+        <section className="relative overflow-hidden rounded-[2rem] bg-amber-300 px-6 py-12 sm:px-12 lg:flex lg:items-center lg:justify-between lg:px-16"><div className="relative z-10"><p className="text-sm font-bold uppercase tracking-[.18em] text-amber-950/60">Первый шаг</p><h2 className="mt-2 max-w-2xl text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Создайте общую картину расходов за пять минут.</h2></div><Link href="/register" className="relative z-10 mt-7 inline-flex shrink-0 items-center gap-2 rounded-full bg-slate-950 px-6 py-3 font-semibold text-white hover:bg-slate-800 lg:mt-0">Создать аккаунт <ArrowRight size={18} aria-hidden /></Link><UsersRound className="absolute -bottom-10 -right-4 size-48 rotate-12 text-amber-200/70" aria-hidden /></section>
+      </div>
     </main>
   );
 }
