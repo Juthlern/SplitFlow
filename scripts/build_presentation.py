@@ -281,29 +281,7 @@ for i, (timecode, title, body) in enumerate(timeline):
     text(slide, body, x + 1.05, y + 0.62, 2.2, 0.32, 11, NAVY_2)
 pill(slide, "ВТОРАЯ СЕССИЯ → ИЗОЛЯЦИЯ", 4.45, 6.2, 4.45, NAVY_2, WHITE)
 
-# 10 — verification
-slide = prs.slides.add_slide(blank)
-base(slide, 10, "MVP проверен на уровне кода и сценария", "Факты, которые можно показать комиссии", light=False)
-metrics = [
-    ("166", "unit-тестов", MINT),
-    ("4/4", "проверки CI", ORANGE),
-    ("13/13", "таблиц с RLS", MINT),
-    ("7", "миграций Supabase", ORANGE),
-]
-for i, (value, label, accent) in enumerate(metrics):
-    x = 0.78 + i * 3.08
-    shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, x, 2.3, 2.62, 1.55, NAVY_2, NAVY_2, True)
-    text(slide, value, x + 0.15, 2.55, 2.3, 0.55, 28, accent, True, PP_ALIGN.CENTER)
-    text(slide, label, x + 0.15, 3.25, 2.3, 0.25, 12, WHITE, True, PP_ALIGN.CENTER)
-checks = ["lint", "typecheck", "unit tests", "production build"]
-for i, label in enumerate(checks):
-    x = 1.05 + i * 2.95
-    shape(slide, MSO_SHAPE.OVAL, x, 4.75, 0.38, 0.38, MINT)
-    text(slide, "✓", x, 4.77, 0.38, 0.25, 12, NAVY, True, PP_ALIGN.CENTER, margin=0)
-    text(slide, label, x + 0.52, 4.82, 1.9, 0.25, 13, WHITE, True)
-text(slide, "Автономный стенд проверяет расходы, доли, возвраты, бюджет, AI/fallback и изоляцию.", 1.0, 6.1, 11.3, 0.35, 14, MUTED, False, PP_ALIGN.CENTER)
-
-# 11 — close
+# 10 — close
 slide = prs.slides.add_slide(blank)
 slide.background.fill.solid(); slide.background.fill.fore_color.rgb = NAVY
 text(slide, "SPLITFLOW", 0.72, 0.6, 2.2, 0.3, 12, ORANGE, True)
