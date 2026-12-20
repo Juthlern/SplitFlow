@@ -80,7 +80,8 @@ describe("Google sign-in action", () => {
       .mockResolvedValueOnce({ data: { session: null }, error: { code: "user_already_exists" } });
     const registered = await signUp({}, form);
     expect(await signUp({}, form)).toEqual(registered);
-    expect(registered.message).toMatch(/подтверждение email отключено/);
+    expect(registered.message).toMatch(/Если регистрация доступна/);
+    expect(registered.message).toMatch(/подтверждение email не требуется/);
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
