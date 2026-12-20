@@ -70,7 +70,7 @@ describe("Google sign-in action", () => {
     expect(mocks.redirect).toHaveBeenCalledExactlyOnceWith(authorizationUrl);
   });
 
-  it("uses the same confirmation guidance for a new and an existing email address", async () => {
+  it("returns pilot guidance for a new and an existing email address", async () => {
     const form = new FormData();
     form.set("email", "synthetic@example.org");
     form.set("password", "synthetic-password");
@@ -80,7 +80,7 @@ describe("Google sign-in action", () => {
       .mockResolvedValueOnce({ data: { session: null }, error: { code: "user_already_exists" } });
     const registered = await signUp({}, form);
     expect(await signUp({}, form)).toEqual(registered);
-    expect(registered.message).toMatch(/Если регистрация доступна/);
+    expect(registered.message).toMatch(/подтверждение email отключено/);
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
