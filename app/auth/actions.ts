@@ -76,7 +76,7 @@ export async function signUp(_state: FormState, formData: FormData): Promise<For
   }
   if (result.error && result.error.code !== "user_already_exists") return authError(result.error.code);
   if (result.data.session) redirect("/groups");
-  return { message: "Если регистрация доступна для этого адреса, откройте письмо от Supabase, нажмите ссылку подтверждения и затем войдите в SplitFlow. Если письма нет, проверьте папку «Спам»." };
+  return { message: "Аккаунт создан. Для закрытого пилота подтверждение email отключено — можно сразу войти в SplitFlow." };
 }
 
 export async function signInWithGoogle(): Promise<FormState> {

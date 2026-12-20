@@ -45,7 +45,11 @@ Unit tests exercise all three prompt tones, literal placeholder substitution, re
 
 Observed at [Production](https://split-flow-zeta.vercel.app) on 2026-12-19: landing, registration and login returned HTTP 200; anonymous `/groups` returned 307 to `/login`; anonymous POST to `/api/insights` returned 401. Browser console showed no warnings or errors on public pages. The invalid confirmation callback returned 307 to the wrong origin (`https://split-flow.vercel.app/login?notice=confirmation`), whose login page returned 404. Correct the Production environment and redeploy before testing real email. Public Supabase Auth settings report email and registration enabled, automatic confirmation disabled. Database checks found zero user/group records and 13 RLS-enabled tables. Authenticated Production and mobile group testing are pending.
 
-Recheck: Production `/auth/confirm` now returns 307 to the correct origin. Owner deferred SMTP because a dedicated sender is unavailable and chose Google OAuth for the pilot. The email/password delivery test remains open.
+Recheck: Production `/auth/confirm` now returns 307 to the correct origin. For the closed ten-user pilot, email confirmation is temporarily disabled because SMTP is not configured; registration should return a session and must not claim that a confirmation email was sent. Re-enable confirmation before public use and test delivery through a configured SMTP provider.
+
+### Closed pilot auth mode
+
+For the controlled ten-user pilot, Supabase Email **Confirm email** is disabled. This avoids collecting participant email-delivery data while SMTP is unavailable and is acceptable for the MVP pilot because email confirmation is not a teacher-required feature. Participants use separate email addresses and strong passwords; the URL and credentials are not published. This mode is temporary: enable confirmation again before public access, configure SMTP, and remove pilot accounts and data after testing. Supabase treats email addresses as confirmed when this setting is disabled, so this mode must not be used for open registration.
 
 ### Сценарий пилота
 
