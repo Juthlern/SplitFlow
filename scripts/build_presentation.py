@@ -224,9 +224,32 @@ shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, 2.15, 5.1, 9.1, 0.85, WHITE, WHITE, Tr
 text(slide, "Чужая группа не читается и не изменяется даже при прямом API-запросе", 2.45, 5.39, 8.5, 0.3, 15, INK, True, PP_ALIGN.CENTER)
 text(slide, "В демонстрации: вторая сессия видит общую историю, посторонний аккаунт получает отказ.", 1.2, 6.35, 10.9, 0.3, 13, MUTED, False, PP_ALIGN.CENTER)
 
-# 8 — demo timeline
+# 8 — detailed architecture
 slide = prs.slides.add_slide(blank)
-base(slide, 8, "Live-demo за пять минут", "Показываем один сквозной сценарий, а не набор разрозненных экранов", light=True)
+base(slide, 8, "Архитектура: данные проходят проверяемый контур", "Клиент показывает результат, сервер и база принимают решения", light=True)
+shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, 0.72, 2.15, 2.15, 1.35, WHITE, WHITE, True)
+text(slide, "Браузер", 0.95, 2.42, 1.7, 0.3, 16, INK, True, PP_ALIGN.CENTER)
+text(slide, "UI · cookie-сессия", 0.95, 2.92, 1.7, 0.25, 12, NAVY_2, False, PP_ALIGN.CENTER)
+text(slide, "→", 2.98, 2.57, 0.45, 0.4, 22, ORANGE, True, PP_ALIGN.CENTER)
+shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, 3.45, 2.15, 2.55, 1.35, NAVY_2, NAVY_2, True)
+text(slide, "Next.js", 3.7, 2.42, 2.05, 0.3, 16, ORANGE, True, PP_ALIGN.CENTER)
+text(slide, "Server Actions · API\nпроверка сессии", 3.7, 2.88, 2.05, 0.42, 11, WHITE, False, PP_ALIGN.CENTER)
+text(slide, "→", 6.08, 2.57, 0.45, 0.4, 22, ORANGE, True, PP_ALIGN.CENTER)
+shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, 6.55, 2.15, 2.55, 1.35, WHITE, WHITE, True)
+text(slide, "Supabase Auth", 6.78, 2.42, 2.1, 0.3, 15, INK, True, PP_ALIGN.CENTER)
+text(slide, "JWT · профили", 6.78, 2.92, 2.1, 0.25, 12, NAVY_2, False, PP_ALIGN.CENTER)
+text(slide, "→", 9.18, 2.57, 0.45, 0.4, 22, ORANGE, True, PP_ALIGN.CENTER)
+shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, 9.65, 2.15, 2.75, 1.35, NAVY_2, NAVY_2, True)
+text(slide, "PostgreSQL", 9.9, 2.42, 2.25, 0.3, 16, MINT, True, PP_ALIGN.CENTER)
+text(slide, "RLS · RPC · транзакции", 9.9, 2.92, 2.25, 0.25, 11, WHITE, False, PP_ALIGN.CENTER)
+card(slide, 1.0, 4.35, 3.35, 1.3, "Финансовое ядро", "Копейки, балансы, доли и прогноз — детерминированно.", MINT, True)
+card(slide, 4.98, 4.35, 3.35, 1.3, "AI-контур", "Только агрегаты; GigaChat/mock; проверенный fallback.", ORANGE, True)
+card(slide, 8.96, 4.35, 3.35, 1.3, "Изоляция", "Членство проверяет сервер и PostgreSQL RLS.", MINT, True)
+text(slide, "Сервисный ключ не попадает в браузер · запись расхода и долей атомарна", 1.0, 6.25, 11.35, 0.3, 13, NAVY_2, True, PP_ALIGN.CENTER)
+
+# 9 — demo timeline
+slide = prs.slides.add_slide(blank)
+base(slide, 9, "Live-demo за пять минут", "Показываем один сквозной сценарий, а не набор разрозненных экранов", light=True)
 timeline = [
     ("00:00", "Вход", "Анна открывает демонстрационную группу"),
     ("00:40", "Расход", "Добавляем покупку и видим доли"),
@@ -244,9 +267,9 @@ for i, (timecode, title, body) in enumerate(timeline):
     text(slide, body, x + 1.05, y + 0.62, 2.2, 0.32, 11, NAVY_2)
 pill(slide, "ВТОРАЯ СЕССИЯ → ИЗОЛЯЦИЯ", 4.45, 6.2, 4.45, NAVY_2, WHITE)
 
-# 9 — verification
+# 10 — verification
 slide = prs.slides.add_slide(blank)
-base(slide, 9, "MVP проверен на уровне кода и сценария", "Факты, которые можно показать комиссии", light=False)
+base(slide, 10, "MVP проверен на уровне кода и сценария", "Факты, которые можно показать комиссии", light=False)
 metrics = [
     ("166", "unit-тестов", MINT),
     ("4/4", "проверки CI", ORANGE),
@@ -266,7 +289,7 @@ for i, label in enumerate(checks):
     text(slide, label, x + 0.52, 4.82, 1.9, 0.25, 13, WHITE, True)
 text(slide, "Автономный стенд проверяет расходы, доли, возвраты, бюджет, AI/fallback и изоляцию.", 1.0, 6.1, 11.3, 0.35, 14, MUTED, False, PP_ALIGN.CENTER)
 
-# 10 — close
+# 11 — close
 slide = prs.slides.add_slide(blank)
 slide.background.fill.solid(); slide.background.fill.fore_color.rgb = NAVY
 text(slide, "SPLITFLOW", 0.72, 0.6, 2.2, 0.3, 12, ORANGE, True)
