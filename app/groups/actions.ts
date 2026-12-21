@@ -4,10 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { FormState } from "@/lib/forms";
-import { requireUser } from "@/lib/supabase/auth";
+import { requireUser } from "../../lib/supabase/auth";
+import { normalizeInviteCode } from "../../lib/invitations";
 
 const groupName = z.string().trim().min(1).max(80);
-const inviteCode = z.string().trim().regex(/^[0-9a-f]{64}$/i).transform((value) => value.toLowerCase());
 const id = z.uuid();
 
 export async function createGroup(_state: FormState, formData: FormData): Promise<FormState> {
@@ -23,10 +23,10 @@ export async function createGroup(_state: FormState, formData: FormData): Promis
 
 export async function joinGroup(_state: FormState, formData: FormData): Promise<FormState> {
   const { supabase } = await requireUser();
-  const code = inviteCode.safeParse(formData.get("code"));
-  if (!code.success) return { error: "Проверьте код приглашения." };
+  const code = normalizeInviteCode(formData.get("code"));
+  if (!code) return { error: "Проверьте код приглашения." };
 
-  const { data, error } = await supabase.rpc("join_group", { p_code: code.data });
+  const { data, error } = await supabase.rpc("join_group", { p_code: code });
   if (error?.code === "22023") return { error: "Код неверный или приглашение больше не действует." };
   if (error || !data) return { error: "Не удалось вступить в группу. Повторите попытку." };
   revalidatePath("/groups");

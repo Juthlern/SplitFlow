@@ -116,7 +116,7 @@ export function InsightsAssistant({ groupId, initial, mode, debts, initialDebtor
           {insight.paragraphs.map((text) => <p key={text}>{text}</p>)}
         </div>
       </section>
-      <section id="reminder" className="panel scroll-mt-4 space-y-4">
+      <section className="panel space-y-4">
         <h2 className="text-lg font-semibold">Рекомендации по экономии</h2>
         <ul className="grid gap-3 md:grid-cols-2">
           {insight.recommendations.map(({ title, reason }) => (
@@ -127,7 +127,7 @@ export function InsightsAssistant({ groupId, initial, mode, debts, initialDebtor
           ))}
         </ul>
       </section>
-      <section className="panel space-y-4">
+      <section id="reminder" className="panel scroll-mt-4 space-y-4">
         <h2 className="text-lg font-semibold">Напоминание о задолженности</h2>
         {debts.length === 0 ? <p className="text-sm text-slate-600">Сейчас в этой группе никто не должен вам денег.</p> : (
           <>

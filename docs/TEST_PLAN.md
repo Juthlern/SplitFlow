@@ -243,3 +243,23 @@ five intentional private-table INFO and one existing leaked-password WARN.
 No migrations, settings or GigaChat requests were performed for the freeze.
 See the [canonical freeze checklist](BACKLOG.md#checkpoint-10--mvp-feature-freeze)
 for completed functionality and pending pilot/defense acceptance.
+
+## SF-12 — debt breakdown pilot follow-up
+
+- Unit regression: payer inside/outside splits, exact kopeck reconciliation, partial settlement and correct sign, new member/empty ledger, offsetting large returns, malformed membership/allocations.
+- Local lint, typecheck, 172 unit tests and production build in mock mode passed.
+- Pending UX acceptance: expand each member’s breakdown on desktop and a narrow phone, compare all four subtotal signs and individual entries with the existing ledger, record a return and edit/delete an expense, confirm the totals and suggestions update; repeat in an isolated second group. No hosted database changes or live AI requests made by this branch.
+
+
+## SF-12: приглашения по ссылке (21.12.2026)
+
+- Автоматические тесты: 180/180, включая формирование ссылки и нормализацию кода, срок хранения намерения, проверку аутентификации, отклонение неверного формата и ошибки RPC.
+- Ручная приёмка (ещё не выполнена): создать приглашение владельцем; открыть ссылку в той же вкладке после входа и без входа; пройти вход/регистрацию и проверить предзаполнение; явно подтвердить вступление; проверить отклонение невалидного, отозванного и просроченного приглашения, RLS между группами, а также ручное копирование при недоступном Clipboard API. Повторить на мобильном устройстве.
+- Локальная сквозная проверка с Supabase ожидает запуска Docker Desktop. Production не изменён на этапе подготовки PR.
+
+
+## SF-12: интеграционная проверка до выпуска (21.12.2026)
+
+- Объединены детализация баланса, приглашения по ссылке, категории расходов и быстрый переход к AI-напоминаниям из задолженностей. Якорь `#reminder` перенесён с рекомендаций на форму напоминания.
+- Локально: lint, typecheck, 180/180 модульных тестов и production build успешно завершены. Миграции и настройки AI не менялись.
+- Ручная приёмка с двумя изолированными сессиями и проверка мобильного интерфейса остаются открытыми: локальный Docker недоступен. Не считать успешную сборку подтверждением пользовательского сценария.
