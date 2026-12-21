@@ -68,8 +68,12 @@ export default async function DebtsPage({ params, searchParams }: {
                     <span className="font-semibold tabular-nums">{money(amountMinor)}</span>
                   </div>
                   {(fromUserId === userId || toUserId === userId) && (
-                    <Link className="text-indigo-700 underline"
-                      href={`/groups/${groupId}/debts?from=${fromUserId}&to=${toUserId}#return`}>Учесть этот возврат</Link>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1">
+                      <Link className="text-indigo-700 underline"
+                        href={`/groups/${groupId}/debts?from=${fromUserId}&to=${toUserId}#return`}>Учесть этот возврат</Link>
+                      {toUserId === userId && <Link className="font-medium text-indigo-700 underline"
+                        href={`/groups/${groupId}/insights?debtorId=${fromUserId}#reminder`}>Подготовить AI-напоминание</Link>}
+                    </div>
                   )}
                 </li>
               ))}

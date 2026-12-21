@@ -15,16 +15,19 @@ const sourceNames: Record<InsightSource, string> = {
 
 const dateFormat = new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
-export function InsightsAssistant({ groupId, initial, mode, debts }: {
+export function InsightsAssistant({ groupId, initial, mode, debts, initialDebtorId }: {
   groupId: string;
   initial: InsightView;
   mode: InsightSource;
   debts: readonly { id: string; name: string; amountMinor: number }[];
+  initialDebtorId?: string;
 }) {
   const [insight, setInsight] = useState(initial);
   const [analysisError, setAnalysisError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const [debtorId, setDebtorId] = useState(debts[0]?.id ?? "");
+  const [debtorId, setDebtorId] = useState(
+    debts.some(({ id }) => id === initialDebtorId) ? initialDebtorId! : debts[0]?.id ?? "",
+  );
   const [tone, setTone] = useState("friendly");
   const [generating, setGenerating] = useState(false);
   const [reminder, setReminder] = useState<ReminderDraft | null>(null);
@@ -113,7 +116,7 @@ export function InsightsAssistant({ groupId, initial, mode, debts }: {
           {insight.paragraphs.map((text) => <p key={text}>{text}</p>)}
         </div>
       </section>
-      <section className="panel space-y-4">
+      <section id="reminder" className="panel scroll-mt-4 space-y-4">
         <h2 className="text-lg font-semibold">Рекомендации по экономии</h2>
         <ul className="grid gap-3 md:grid-cols-2">
           {insight.recommendations.map(({ title, reason }) => (

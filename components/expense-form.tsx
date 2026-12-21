@@ -7,6 +7,8 @@ import { splitEqually } from "@/lib/domain/finance";
 import { editRubles, money, parseRubles } from "@/lib/domain/money";
 import type { GroupLedger } from "@/lib/supabase/ledger";
 
+const expenseCategories = ["Продукты", "Транспорт", "Кафе", "Жильё", "Развлечения", "Здоровье", "Связь", "Другое"] as const;
+
 export function ExpenseForm({ groupId, members, userId, expense, today }: {
   groupId: string;
   members: GroupLedger["members"];
@@ -41,8 +43,13 @@ export function ExpenseForm({ groupId, members, userId, expense, today }: {
           value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
         <label>Дата<input type="date" name="date" required value={fields.date}
           onChange={(event) => change("date", event.target.value)} /></label>
-        <label>Категория<input name="category" required maxLength={80} value={fields.category}
-          onChange={(event) => change("category", event.target.value)} /></label>
+        <label>Категория<select name="category" required value={fields.category}
+          onChange={(event) => change("category", event.target.value)}>
+          {!expenseCategories.includes(fields.category as typeof expenseCategories[number]) && fields.category &&
+            <option value={fields.category}>{fields.category}</option>}
+          <option value="" disabled>Выберите категорию</option>
+          {expenseCategories.map((category) => <option key={category} value={category}>{category}</option>)}
+        </select></label>
         <label>Плательщик<select name="payer" value={fields.payer} required
           onChange={(event) => change("payer", event.target.value)}>
           {members.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
