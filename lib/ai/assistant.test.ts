@@ -82,6 +82,13 @@ describe("safe assistant output", () => {
     });
   });
 
+  it("removes a greeting repeated by the model before adding the server greeting", () => {
+    expect(personalizedReminder("Привет! Когда тебе будет удобно вернуть общие расходы?", "Наталья", 500_000, "friendly")).toEqual({
+      ok: true,
+      text: "Привет, Наталья! Напоминаю про 5 000,00 ₽ за общие расходы. Когда тебе будет удобно вернуть общие расходы?",
+    });
+  });
+
   it.each([
     ["[[NAME]], когда сможете вернуть часть общих расходов?", { reason: "placeholder_count", nameCount: 1, amountCount: 0 }],
     ["Когда сможете вернуть [[AMOUNT]] за общие расходы?", { reason: "placeholder_count", nameCount: 0, amountCount: 1 }],
