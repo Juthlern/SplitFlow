@@ -23,7 +23,7 @@ export function ActionForm({
       {state.message && <p role="status" className="text-sm">{state.message}</p>}
       {state.inviteCode && (
         <div role="status" className="text-sm">
-          <p>Скопируйте код приглашения. Он показывается один раз.</p>
+          <p>Скопируйте ссылку или код приглашения. Они показываются один раз.</p>
           <CopyInviteCode key={state.inviteCode} code={state.inviteCode} />
         </div>
       )}

@@ -26,3 +26,10 @@
 - D25 Pilot-only auth decision: temporarily disable Supabase email confirmation for the closed ten-user usability pilot because SMTP is not configured and confirmation is not a teacher-required MVP feature. Keep signup enabled, use separate participant accounts and strong passwords, and do not present the URL publicly. Re-enable email confirmation before public use or any pilot that requires verified addresses; delete pilot accounts and synthetic data after the sessions.
 
 - D26 SF-12 pilot feedback: explain each participant’s net balance from authoritative ledger entries (payments, historical shares, sent and received settlements). Keep integer kopecks, RLS, and deterministic transfer matching unchanged. Suggested transfers are group-wide netting, not a fictional per-expense assignment to each creditor.
+
+
+## D27. SF-12: приглашения по ссылке
+
+- Ссылка формируется на текущем origin в виде `/join#<код>`; фрагмент не передаётся в HTTP-запросе. Ссылка не является публичным идентификатором группы и должна передаваться только приглашённым участникам.
+- После явного выбора продолжения код сохраняется в `sessionStorage` текущей вкладки не более чем на 30 минут. После входа или регистрации форма вступления предзаполнена; вступление выполняется только по явной отправке формы. Есть ручной путь через копирование кода.
+- Используется существующая серверная проверка `join_group`: действительность, срок и отзыв приглашения остаются под управлением Supabase; код приглашения действует 7 дней. Миграции и изменения политик RLS не нужны.

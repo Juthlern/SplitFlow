@@ -2,7 +2,8 @@ import Link from "next/link";
 import { signOut } from "@/app/auth/actions";
 import { ActionForm } from "@/components/action-form";
 import { requireUser } from "@/lib/supabase/auth";
-import { createGroup, joinGroup } from "./actions";
+import { createGroup } from "./actions";
+import { JoinGroupForm } from "@/components/join-group-form";
 
 export default async function GroupsPage() {
   const { supabase, userId } = await requireUser();
@@ -41,9 +42,7 @@ export default async function GroupsPage() {
         </section>
         <section className="panel space-y-3">
           <h2 className="text-xl font-bold tracking-tight">Вступить в группу</h2>
-          <ActionForm action={joinGroup} submit="Вступить">
-            <label>Код приглашения<input name="code" required maxLength={64} autoComplete="off" /></label>
-          </ActionForm>
+          <JoinGroupForm />
         </section>
       </div>
     </main>

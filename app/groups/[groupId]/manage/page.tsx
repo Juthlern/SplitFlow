@@ -41,7 +41,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
       {isOwner && (
         <section className="space-y-3">
           <h2 className="text-xl font-semibold">Приглашения</h2>
-          <ActionForm action={createInvite} submit="Создать код на 7 дней">
+          <ActionForm action={createInvite} submit="Создать приглашение на 7 дней">
             <input type="hidden" name="groupId" value={groupId} />
           </ActionForm>
           {invitesResult.data.length > 0 && (
