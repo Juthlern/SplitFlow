@@ -73,6 +73,10 @@ function unsafeWording(text: string): ReminderValidationFailure | null {
   return null;
 }
 
+function stripGeneratedGreeting(text: string) {
+  return text.replace(/^(?:привет|здравствуйте|добрый день|доброе утро|добрый вечер)(?:\s*,\s*[^.!?]{1,80})?[!,.]?\s*/iu, "");
+}
+
 // Validate the full server-owned template before substituting either local value.
 export function personalizeReminderTemplate(template: string, name: string, amountMinor: number): ReminderValidation {
   if (template.length < 20 || template.length > 320) {
@@ -105,7 +109,7 @@ export function personalizedReminder(raw: string, name: string, amountMinor: num
   if (wording.startsWith("```") || wording.endsWith("```")) {
     return { ok: false, diagnostic: { reason: "response_format" } };
   }
-  wording = wording.replace(/[ \t\r\n]+/g, " ").trim();
+  wording = stripGeneratedGreeting(wording.replace(/[ \t\r\n]+/g, " ").trim());
   if (wording.length < 20 || wording.length > 180) {
     return { ok: false, diagnostic: { reason: "text_length", stage: "wording", length: wording.length } };
   }
