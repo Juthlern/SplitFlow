@@ -243,3 +243,9 @@ five intentional private-table INFO and one existing leaked-password WARN.
 No migrations, settings or GigaChat requests were performed for the freeze.
 See the [canonical freeze checklist](BACKLOG.md#checkpoint-10--mvp-feature-freeze)
 for completed functionality and pending pilot/defense acceptance.
+
+## SF-12 — debt breakdown pilot follow-up
+
+- Unit regression: payer inside/outside splits, exact kopeck reconciliation, partial settlement and correct sign, new member/empty ledger, offsetting large returns, malformed membership/allocations.
+- Local lint, typecheck, 172 unit tests and production build in mock mode passed.
+- Pending UX acceptance: expand each member’s breakdown on desktop and a narrow phone, compare all four subtotal signs and individual entries with the existing ledger, record a return and edit/delete an expense, confirm the totals and suggestions update; repeat in an isolated second group. No hosted database changes or live AI requests made by this branch.
