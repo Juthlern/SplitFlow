@@ -13,6 +13,14 @@ export type BalanceDetail = Balance & {
   entries: BalanceEntry[];
 };
 
+/** Separate the existing net balance into two exact, human-readable contributions. */
+export function balanceContributions(detail: Pick<BalanceDetail, "paidMinor" | "shareMinor" | "sentMinor" | "receivedMinor">) {
+  return {
+    purchasesMinor: BigInt(detail.paidMinor) - BigInt(detail.shareMinor),
+    returnsMinor: detail.sentMinor - detail.receivedMinor,
+  };
+}
+
 /** Explain each participant's actual ledger balance; suggested transfers are not expense-level debts. */
 export function calculateBalanceDetails(
   memberIds: readonly string[],
