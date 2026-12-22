@@ -1,4 +1,5 @@
 # Decisions log
+- D29 (proposed, SF-04 flexible allocation): allow exact kopeck shares and percentage distribution when the server feature switch is enabled. Preserve existing ledger structure and equal allocation. See [FLEXIBLE_SPLITS.md](FLEXIBLE_SPLITS.md); hosted migration, integration and activation require approval.
 - D01 Proposed: Next.js + Supabase, monorepo, RUB in integer kopecks, equal shares.
 - D02 Confirmed by instructor: functional web MVP, all case features, ready-made AI/statistics, synthetic analytics data, 10+ real testers, public Git, tracker, hosting and presentation/screencast, 7-minute demo + 3 questions.
 - D03 Open: actual deadline, hosting availability, LLM provider/credentials, mail confirmation delivery, partner arrival, final rubric. No fake evidence.

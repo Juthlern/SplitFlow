@@ -11,7 +11,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ gro
     <div className="screen">
       <Link href={`/groups/${groupId}/expenses`} className="text-sm text-indigo-700 underline">К расходам</Link>
       <h1 className="screen-title">Новый расход</h1>
-      <div className="panel max-w-3xl"><ExpenseForm groupId={groupId} members={members} userId={userId} today={reportingCalendar().today} /></div>
+      <div className="panel max-w-3xl"><ExpenseForm groupId={groupId} members={members} userId={userId} today={reportingCalendar().today} flexibleEnabled={process.env.FLEXIBLE_SPLITS_ENABLED === "true"} /></div>
     </div>
   );
 }

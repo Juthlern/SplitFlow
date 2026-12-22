@@ -16,7 +16,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ gr
       <Link href={`/groups/${groupId}/expenses`} className="text-sm text-indigo-700 underline">К расходам</Link>
       <h1 className="screen-title">Редактирование расхода</h1>
       <div className="panel max-w-3xl">
-        <ExpenseForm key={expense.revision} groupId={groupId} members={members} userId={userId} expense={expense} today={expense.spent_on} />
+        <ExpenseForm key={expense.revision} groupId={groupId} members={members} userId={userId} expense={expense} today={expense.spent_on} flexibleEnabled={process.env.FLEXIBLE_SPLITS_ENABLED === "true"} />
       </div>
       <details className="panel max-w-3xl">
         <summary className="cursor-pointer font-medium text-red-800">Удалить расход</summary>

@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { parseRubles } from "@/lib/domain/money";
-import type { FormState } from "@/lib/forms";
-import { requireUser } from "@/lib/supabase/auth";
+import { parseRubles } from "../../lib/domain/money";
+import { allocateExpense } from "../../lib/domain/allocations";
+import type { FormState } from "../../lib/forms";
+import { requireUser } from "../../lib/supabase/auth";
 
 const id = z.uuid();
 const groupInput = z.object({ groupId: id });
@@ -13,7 +14,7 @@ const expenseIdentity = groupInput.extend({ expenseId: id, revision: z.coerce.nu
 const expenseFields = groupInput.extend({
   payer: id, category: z.string().trim().min(1).max(80),
   description: z.string().trim().max(500), date: z.iso.date(),
-  members: z.array(id).min(1),
+  members: z.array(id).min(1), splitMode: z.enum(["equal", "percentage", "exact"]).default("equal"),
 });
 
 function failure(code?: string): FormState {
@@ -32,7 +33,16 @@ export async function saveExpense(_state: FormState, form: FormData): Promise<Fo
   const amount = parseRubles(String(form.get("amount") ?? ""));
   if (!fields.success || amount === null) return { error: "Заполните поля, укажите сумму и выберите участников." };
   const { supabase } = await requireUser();
-  const { groupId, payer, category, description, date, members } = fields.data;
+  const { groupId, payer, category, description, date, members, splitMode } = fields.data;
+  const amounts = new Map(members.map((member) => [member, String(form.get(`share-${member}`) ?? "")]));
+  const splits = allocateExpense(amount, members, splitMode, amounts);
+  if (!splits) return { error: splitMode === "percentage" ? "Проценты участников должны в сумме составлять 100%." : "Доли должны в сумме совпадать с расходом, а участники не повторяться." };
+  const flexibleEnabled = process.env.FLEXIBLE_SPLITS_ENABLED === "true";
+  if (!flexibleEnabled && splitMode !== "equal") return { error: "Неравные доли пока недоступны." };
+  const custom = flexibleEnabled && (splitMode !== "equal" || form.has("expenseId")) ? {
+    p_member_ids: splits.map(({ userId }) => userId),
+    p_share_amounts: splits.map(({ amountMinor }) => amountMinor),
+  } : null;
   const args = {
     p_group_id: groupId, p_payer_id: payer, p_amount_minor: amount,
     p_category: category, p_spent_on: date, p_member_ids: members,
@@ -42,11 +52,12 @@ export async function saveExpense(_state: FormState, form: FormData): Promise<Fo
   if (form.has("expenseId")) {
     const identity = expenseIdentity.safeParse(Object.fromEntries(form));
     if (!identity.success) return { error: "Расход не найден." };
-    response = await supabase.rpc("update_expense", {
-      ...args, p_expense_id: identity.data.expenseId, p_revision: identity.data.revision,
-    });
+    const update = { ...args, p_expense_id: identity.data.expenseId, p_revision: identity.data.revision };
+    response = custom ? await supabase.rpc("update_expense_with_splits", { ...update, ...custom })
+      : await supabase.rpc("update_expense", update);
   } else {
-    response = await supabase.rpc("create_expense", args);
+    response = custom ? await supabase.rpc("create_expense_with_splits", { ...args, ...custom })
+      : await supabase.rpc("create_expense", args);
   }
   if (response.error) return failure(response.error.code);
   revalidatePath(`/groups/${groupId}`, "layout");
