@@ -105,9 +105,9 @@ export async function BudgetPanel({ groupId, selectedMonth, saved, ledger }: {
             {month === current && <p className="mt-1 text-xs text-slate-600">На {dayLabel(asOf)} · {timeZone}</p>}
           </div>
           <nav aria-label="Периоды бюджета" className="flex items-center gap-2 text-sm">
-            {previous && <Link className="inline-flex min-h-10 items-center rounded-lg border px-2 text-indigo-700 hover:bg-indigo-50" href={periodHref(previous)} aria-label="Предыдущий месяц"><ChevronLeft size={18} aria-hidden /></Link>}
-            {month !== current && <Link className="text-indigo-700 underline" href={periodHref(current)}>Текущий месяц</Link>}
-            {next && <Link className="inline-flex min-h-10 items-center rounded-lg border px-2 text-indigo-700 hover:bg-indigo-50" href={periodHref(next)} aria-label="Следующий месяц"><ChevronRight size={18} aria-hidden /></Link>}
+            {previous && <Link className="inline-flex min-h-10 items-center rounded-lg border px-2 text-indigo-700 hover:bg-indigo-50" href={periodHref(previous)} scroll={false} aria-label="Предыдущий месяц"><ChevronLeft size={18} aria-hidden /></Link>}
+            {month !== current && <Link className="button-secondary" href={periodHref(current)} scroll={false}>Текущий месяц</Link>}
+            {next && <Link className="inline-flex min-h-10 items-center rounded-lg border px-2 text-indigo-700 hover:bg-indigo-50" href={periodHref(next)} scroll={false} aria-label="Следующий месяц"><ChevronRight size={18} aria-hidden /></Link>}
           </nav>
         </header>
         <form action={`${path}#budget`} method="get" className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -116,9 +116,10 @@ export async function BudgetPanel({ groupId, selectedMonth, saved, ledger }: {
         </form>
         {saved && <p role="status" className="rounded-lg bg-indigo-50 p-3 text-sm text-indigo-900">Бюджет сохранён.</p>}
         {analytics ? <BudgetOverview analytics={analytics} /> : <p role="alert" className="text-sm text-red-800">Не удалось рассчитать бюджет. Проверьте данные группы или повторите загрузку.</p>}
+        <p className="text-sm text-slate-600">{group.owner_id === userId ? "Как владелец группы, вы можете устанавливать и менять месячный лимит." : "Месячный лимит устанавливает владелец группы; участникам доступен просмотр."}</p>
         {group.owner_id === userId && !result.error && (
           <details className="rounded-lg border border-slate-200 p-3">
-            <summary className="cursor-pointer font-medium text-indigo-700">{result.data ? "Изменить бюджет" : "Установить бюджет"}</summary>
+            <summary className="disclosure-button">{result.data ? "Изменить бюджет" : "Установить бюджет"} <ChevronRight size={16} aria-hidden /></summary>
             <div className="mt-3 max-w-xs">
               <ActionForm key={`${month}-${result.data?.limit_minor ?? ""}`} action={saveBudget} submit="Сохранить бюджет">
                 <input type="hidden" name="groupId" value={groupId} />
@@ -158,10 +159,10 @@ export async function BudgetPanel({ groupId, selectedMonth, saved, ledger }: {
           </section>
           <section className="panel space-y-2 xl:col-span-2">
             <h2 className="text-lg font-semibold">Итог по расходам</h2>
-            {top ? <p className="break-words text-sm text-slate-700">Больше всего потратили в категории «{top.key}» — {money(top.totalMinor)}.</p> : <p className="text-sm text-slate-700">В этом месяце пока нет расходов для анализа.</p>}
-            {analytics.averageDailyMinor !== null && <p className="text-sm text-slate-700">В среднем за завершённый день — {money(analytics.averageDailyMinor)}.</p>}
+            {top ? <p className="break-words text-sm text-slate-700">Больше всего потратили в категории <strong>«{top.key}»</strong> — <strong>{money(top.totalMinor)}</strong>.</p> : <p className="text-sm text-slate-700">В этом месяце пока нет расходов для анализа.</p>}
+            {analytics.averageDailyMinor !== null && <p className="text-sm text-slate-700">В среднем за завершённый день — <strong>{money(analytics.averageDailyMinor)}</strong>.</p>}
             {analytics.comparison ? (
-              <p className="text-sm text-slate-700">За первые {analytics.comparison.days} дней потрачено {money(analytics.comparison.currentMinor)}. За столько же дней прошлого месяца — {money(analytics.comparison.previousMinor)}. Изменение — {percentage(analytics.comparison.changeBasisPoints)}.</p>
+              <p className="text-sm text-slate-700">За первые {analytics.comparison.days} дней потрачено <strong>{money(analytics.comparison.currentMinor)}</strong>. За столько же дней прошлого месяца — <strong>{money(analytics.comparison.previousMinor)}</strong>. Изменение — <strong>{percentage(analytics.comparison.changeBasisPoints)}</strong>.</p>
             ) : <p className="text-sm text-slate-600">Пока недостаточно данных для сравнения с прошлым месяцем.</p>}
           </section>
         </div>

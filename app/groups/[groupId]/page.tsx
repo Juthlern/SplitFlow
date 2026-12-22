@@ -30,7 +30,14 @@ export default async function OverviewPage({ params, searchParams }: {
         <Link className="button gap-2" href={base + "/expenses/new"}><Plus size={18} aria-hidden /> Добавить расход</Link>
       </header>
       <div className="grid gap-3 md:grid-cols-3">
-        {cards.map(({ title, value, detail }, index) => (
+        {cards.map(({ title, value, detail }, index) => index === 1 ? (
+          <Link key={title} href={base + "/debts#my-balance"} className="panel block transition hover:border-indigo-300 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+            <h2 className="text-sm font-medium">{title}</h2>
+            <p className={`mt-3 break-words text-2xl font-semibold tabular-nums sm:text-3xl ${myBalance < 0 ? "text-amber-800" : myBalance > 0 ? "text-emerald-700" : "text-slate-900"}`}>{money(Math.abs(myBalance))}</p>
+            <p className="mt-1 text-sm text-slate-600">{detail}</p>
+            <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-indigo-700">Кто кому должен <span aria-hidden>→</span></span>
+          </Link>
+        ) : (
           <section key={title} className={index === 0 ? "panel border-indigo-700 bg-indigo-700 text-white shadow-lg shadow-indigo-900/15" : "panel"}>
             <h2 className="text-sm font-medium">{title}</h2>
             <p className="mt-3 break-words text-2xl font-semibold tabular-nums sm:text-3xl">{value}</p>
@@ -42,7 +49,7 @@ export default async function OverviewPage({ params, searchParams }: {
         <BudgetPanel groupId={groupId} selectedMonth={month} saved={budgetSaved === "1"} ledger={ledger} />
       </Suspense>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <SpendingChart rows={balances.map(({ userId, paidMinor }) => ({
+        <SpendingChart groupId={groupId} rows={balances.map(({ userId, paidMinor }) => ({
           id: userId, name: ledger.names.get(userId) ?? "Участник", paid: paidMinor,
         }))} />
         <section className="panel">
@@ -60,7 +67,7 @@ export default async function OverviewPage({ params, searchParams }: {
       <section className="panel">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Последние расходы</h2>
-          <Link className="text-sm font-medium text-indigo-700 underline" href={base + "/expenses"}>Все расходы</Link>
+          <Link className="button-secondary" href={base + "/expenses"}>Все расходы</Link>
         </div>
         {ledger.expenses.length === 0 ? <p className="mt-4 text-sm text-slate-600">Расходов пока нет.</p> : (
           <ul className="mt-2 divide-y divide-slate-100">

@@ -26,9 +26,11 @@ export default async function GroupsPage() {
       {groups.length > 0 ? (
         <ul className="grid gap-3 sm:grid-cols-2">
           {groups.map((group) => (
-            <li key={group.id} className="group rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md">
-              <Link className="flex min-w-0 items-center justify-between gap-3 break-words text-lg font-bold text-slate-900" href={`/groups/${group.id}`}><span className="truncate">{group.name}</span><span className="text-indigo-600 transition group-hover:translate-x-1">→</span></Link>
-              <span className="mt-3 inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{group.owner_id === userId ? "Владелец" : "Участник"}</span>
+            <li key={group.id} className="min-w-0">
+              <Link className="group block rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-indigo-300 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600" href={`/groups/${group.id}`}>
+                <span className="flex min-w-0 items-center justify-between gap-3 text-lg font-bold text-slate-900"><span className="min-w-0 break-words">{group.name}</span><span aria-hidden className="text-indigo-600 transition group-hover:translate-x-1">→</span></span>
+                <span className="mt-3 inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{group.owner_id === userId ? "Владелец" : "Участник"}</span>
+              </Link>
             </li>
           ))}
         </ul>

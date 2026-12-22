@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { BalanceDetail } from "@/lib/domain/balance-details";
 import { money } from "@/lib/domain/money";
 
@@ -5,9 +6,10 @@ function signedMoney(value: number | bigint) {
   return `${value > 0 ? "+" : ""}${money(value)}`;
 }
 
-export function BalanceBreakdown({ detail, names }: {
+export function BalanceBreakdown({ detail, names, groupId }: {
   detail: BalanceDetail;
   names: ReadonlyMap<string, string>;
+  groupId: string;
 }) {
   return (
     <details className="mt-2 rounded-xl border border-slate-200 bg-slate-50 text-sm">
@@ -36,7 +38,7 @@ export function BalanceBreakdown({ detail, names }: {
             {detail.entries.map((entry) => (
               <li key={entry.key} className="flex flex-wrap items-start justify-between gap-2 py-2">
                 <div className="min-w-0 flex-1 break-words">
-                  <p className="font-medium">{entry.kind === "expense" ? entry.category :
+                  <p className="font-medium">{entry.kind === "expense" ? <Link className="font-semibold text-indigo-700 hover:underline" href={`/groups/${groupId}/expenses#${entry.key}`}>{entry.category} ↗</Link> :
                     entry.direction === "sent" ? `Возврат участнику ${names.get(entry.otherUserId)}` : `Возврат от ${names.get(entry.otherUserId)}`}</p>
                   <p className="text-xs text-slate-600">{entry.date}{entry.kind === "expense" &&
                     ` · Плательщик: ${names.get(entry.payerId)} · Оплачено: ${money(entry.paidMinor)} · Доля: ${money(entry.shareMinor)}`}</p>

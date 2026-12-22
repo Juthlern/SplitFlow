@@ -137,6 +137,7 @@ export type InsightView = {
   createdAt: string;
   cached: boolean;
   paragraphs: string[];
+  sections: { focus: InsightPlan["focus"]; paragraphs: string[] }[];
   recommendations: { title: string; reason: string }[];
   notice?: string;
 };
@@ -148,7 +149,7 @@ export function insightView(
   const { advice, sections } = availableInsights(context);
   const order = [plan.focus, ...(["structure", "trend", "budget"] as const).filter((key) => key !== plan.focus)];
   const recommendations = plan.recommendations.map((id) => advice[id]).filter((item) => item !== undefined);
-  return { ...metadata, paragraphs: order.flatMap((id) => sections[id]), recommendations };
+  return { ...metadata, paragraphs: order.flatMap((id) => sections[id]), sections: order.map((focus) => ({ focus, paragraphs: sections[focus] })), recommendations };
 }
 
 function reminderDetails(name: string, amountMinor: number) {

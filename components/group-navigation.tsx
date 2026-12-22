@@ -42,7 +42,7 @@ export function GroupNavigation({ groupId, groups }: {
           </Link>
         ))}
       </nav>
-      <Link href="/groups" className="hidden px-3 text-sm text-indigo-700 underline lg:inline-block">Все группы</Link>
+      <Link href="/groups" className="button-secondary w-full">Все группы</Link>
     </aside>
   );
 }
