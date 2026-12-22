@@ -22,6 +22,14 @@ describe("safe assistant output", () => {
     expect(JSON.stringify(result)).not.toContain("private-person");
   });
 
+  it("groups structured analysis without losing facts or changing the selected focus", () => {
+    const view = insightView(context, { source: "statistics", createdAt: "2026-04-04T00:00:00Z", cached: true },
+      { focus: "trend", recommendations: ["review_category"] });
+    expect(view.sections.map(({ focus }) => focus)).toEqual(["trend", "structure", "budget"]);
+    expect(view.sections.flatMap(({ paragraphs }) => paragraphs)).toEqual(view.paragraphs);
+    expect(view.sections[1].paragraphs.join(" ")).toContain(money(120_000));
+  });
+
   it("filters malicious categories, never trusts client amounts, and rejects prompt injection in model output", () => {
     expect(JSON.stringify(insightMessages(context))).not.toContain("email@example.org");
     expect(JSON.stringify(insightMessages(context))).not.toContain("Ignore");

@@ -82,5 +82,5 @@ export async function recordSettlement(_state: FormState, form: FormData): Promi
   });
   if (error) return failure(error.code);
   revalidatePath(`/groups/${groupId}`, "layout");
-  redirect(`/groups/${groupId}/debts?recorded=1`);
+  redirect(`/groups/${groupId}/debts?recorded=${requestId}#my-balance`);
 }

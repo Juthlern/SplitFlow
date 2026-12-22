@@ -31,6 +31,12 @@ export default async function DebtsPage({ params, searchParams }: {
   const suggested = transfers.find(({ fromUserId, toUserId }) =>
     fromUserId === query.from && toUserId === query.to && (fromUserId === userId || toUserId === userId),
   );
+  const myBalance = balances.find((detail) => detail.userId === userId)?.netMinor ?? 0;
+  const myTransfers = transfers.filter(({ fromUserId, toUserId }) => fromUserId === userId || toUserId === userId);
+  const recorded = settlements.find((entry) => entry.id === query.recorded &&
+    (entry.from_user_id === userId || entry.to_user_id === userId));
+  const recordedPair = recorded && transfers.find(({ fromUserId, toUserId }) =>
+    fromUserId === recorded.from_user_id && toUserId === recorded.to_user_id);
   const other = members.find(({ id }) => id !== userId);
   const requestId = randomUUID();
   const { today } = reportingCalendar();
@@ -38,7 +44,25 @@ export default async function DebtsPage({ params, searchParams }: {
   return (
     <div className="screen">
       <h1 className="screen-title">Задолженности</h1>
-      {query.recorded && <p role="status" className="rounded-lg bg-indigo-50 p-3 text-sm text-indigo-900">Возврат записан. Балансы обновлены.</p>}
+      <section id="my-balance" className="panel scroll-mt-4 space-y-3">
+      {recorded && <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
+        <p className="font-semibold">Возврат учтён: {names.get(recorded.from_user_id)} → {names.get(recorded.to_user_id)} · {money(recorded.amount_minor)}</p>
+        <p className="mt-1">{recordedPair ? <>По текущему взаимозачёту осталось вернуть <strong>{money(recordedPair.amountMinor)}</strong> тому же получателю.</> : "После взаимозачёта предложенного возврата в этом направлении нет. Актуальные суммы указаны ниже."}</p>
+      </div>}
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="text-lg font-semibold">Ваш актуальный баланс</h2>
+          <strong className={`text-2xl tabular-nums ${myBalance > 0 ? "text-emerald-700" : myBalance < 0 ? "text-amber-800" : "text-slate-900"}`}>{money(Math.abs(myBalance))}</strong>
+        </div>
+        <p className="text-sm font-medium text-slate-700">{myBalance > 0 ? "Вам осталось получить" : myBalance < 0 ? "Вам осталось вернуть" : "Ваш общий баланс закрыт"}</p>
+        {myTransfers.length > 0 && <ul className="divide-y divide-slate-200 rounded-xl bg-slate-50 px-3 text-sm">
+          {myTransfers.map(({ fromUserId, toUserId, amountMinor }) => <li key={fromUserId + toUserId} className="flex flex-wrap items-center justify-between gap-2 py-3">
+            <span>{fromUserId === userId ? `Вернуть: ${names.get(toUserId)}` : `Получить от: ${names.get(fromUserId)}`}</span>
+            <strong className="tabular-nums">{money(amountMinor)}</strong>
+            <Link className="button-secondary" href={`/groups/${groupId}/debts?from=${fromUserId}&to=${toUserId}#return`}>Учесть возврат</Link>
+          </li>)}
+        </ul>}
+        <p className="text-sm text-slate-500">Баланс складывается из долей покупок и уже записанных возвратов. Расшифровка покупок — ниже.</p>
+      </section>
       <div className="grid gap-4 xl:grid-cols-2">
         <section className="panel">
           <h2 className="text-lg font-semibold">Балансы участников</h2>
@@ -49,7 +73,7 @@ export default async function DebtsPage({ params, searchParams }: {
                   <span className="min-w-0 break-words">{names.get(detail.userId)}{detail.userId === userId ? " (вы)" : ""}</span>
                   <span className="font-medium tabular-nums">{detail.netMinor > 0 ? "К получению" : detail.netMinor < 0 ? "К возврату" : "Баланс"} · {money(Math.abs(detail.netMinor))}</span>
                 </div>
-                <BalanceBreakdown detail={detail} names={names} />
+                <BalanceBreakdown detail={detail} names={names} groupId={groupId} />
               </li>
             ))}
           </ul>
@@ -65,13 +89,13 @@ export default async function DebtsPage({ params, searchParams }: {
                     <span className="min-w-0 break-words">{names.get(fromUserId)}</span>
                     <ArrowRight size={15} aria-label="возвращает" />
                     <span className="min-w-0 break-words">{names.get(toUserId)}</span>
-                    <span className="font-semibold tabular-nums">{money(amountMinor)}</span>
+                    <span className="font-semibold tabular-nums">Осталось вернуть: {money(amountMinor)}</span>
                   </div>
                   {(fromUserId === userId || toUserId === userId) && (
                     <div className="flex flex-wrap gap-x-4 gap-y-1">
-                      <Link className="text-indigo-700 underline"
+                      <Link className="button-secondary"
                         href={`/groups/${groupId}/debts?from=${fromUserId}&to=${toUserId}#return`}>Учесть этот возврат</Link>
-                      {toUserId === userId && <Link className="font-medium text-indigo-700 underline"
+                      {toUserId === userId && <Link className="button-secondary"
                         href={`/groups/${groupId}/insights?debtorId=${fromUserId}#reminder`}>Подготовить AI-напоминание</Link>}
                     </div>
                   )}
@@ -81,7 +105,7 @@ export default async function DebtsPage({ params, searchParams }: {
           )}
         </section>
       </div>
-      <section id="return" className="panel max-w-3xl">
+      <section id="return" className="panel max-w-3xl scroll-mt-4">
         <h2 className="text-lg font-semibold">Записать возврат</h2>
         {other ? (
           <>
@@ -96,7 +120,7 @@ export default async function DebtsPage({ params, searchParams }: {
                 <label>Кому вернули<select name="to" defaultValue={suggested?.toUserId ?? other.id}>
                   {members.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
                 </select></label>
-                <label>Сумма, ₽<input name="amount" required inputMode="decimal" placeholder="0,00"
+                <label>Сумма, ₽{suggested && <span className="block text-xs font-normal text-slate-600">Предложено вернуть {money(suggested.amountMinor)}. Можно указать частичную сумму.</span>}<input name="amount" required inputMode="decimal" placeholder="0,00"
                   defaultValue={suggested ? editRubles(suggested.amountMinor) : ""} maxLength={19} /></label>
                 <label>Дата<input type="date" name="date" defaultValue={today} required /></label>
               </div>

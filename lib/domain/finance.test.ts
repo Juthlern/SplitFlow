@@ -141,6 +141,15 @@ describe("calculateBalances", () => {
 });
 
 describe("suggestSettlements", () => {
+  it("shows a 25 ruble residual after repaying 1000 of a 1025 ruble debt", () => {
+    const bill = [{ payerId: "A", amountMinor: 205_000, splits: splitEqually(205_000, ["A", "B"]) }];
+    expect(suggestSettlements(calculateBalances(["A", "B"], bill))).toEqual([
+      { fromUserId: "B", toUserId: "A", amountMinor: 102_500 },
+    ]);
+    const result = calculateBalances(["A", "B"], bill, [{ fromUserId: "B", toUserId: "A", amountMinor: 100_000 }]);
+    expect(result.map(({ netMinor }) => netMinor)).toEqual([2500, -2500]);
+    expect(suggestSettlements(result)).toEqual([{ fromUserId: "B", toUserId: "A", amountMinor: 2500 }]);
+  });
   it("closes every debt in the PRD example", () => {
     const transfers = suggestSettlements(calculateBalances(members, expenses));
     expect(transfers).toEqual([
