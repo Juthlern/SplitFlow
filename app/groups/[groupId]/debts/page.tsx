@@ -5,6 +5,7 @@ import { ActionForm } from "@/components/action-form";
 import { editRubles, money } from "@/lib/domain/money";
 import { getLedger } from "@/lib/supabase/ledger";
 import { BalanceBreakdown } from "@/components/balance-breakdown";
+import { SettlementQuickForm } from "@/components/settlement-quick-form";
 import { calculateBalanceDetails } from "@/lib/domain/balance-details";
 import { suggestSettlements } from "@/lib/domain/finance";
 import { reportingCalendar } from "@/lib/reporting-calendar";
@@ -58,10 +59,12 @@ export default async function DebtsPage({ params, searchParams }: {
           {myTransfers.map(({ fromUserId, toUserId, amountMinor }) => <li key={fromUserId + toUserId} className="flex flex-wrap items-center justify-between gap-2 py-3">
             <span>{fromUserId === userId ? `Вернуть: ${names.get(toUserId)}` : `Получить от: ${names.get(fromUserId)}`}</span>
             <strong className="tabular-nums">{money(amountMinor)}</strong>
-            <Link className="button-secondary" href={`/groups/${groupId}/debts?from=${fromUserId}&to=${toUserId}#return`}>Учесть возврат</Link>
+            <SettlementQuickForm groupId={groupId} requestId={randomUUID()} fromId={fromUserId} toId={toUserId}
+              fromName={names.get(fromUserId) ?? "Участник"} toName={names.get(toUserId) ?? "Участник"}
+              amountMinor={amountMinor} today={today} action={recordSettlement} />
           </li>)}
         </ul>}
-        <p className="text-sm text-slate-500">Баланс складывается из долей покупок и уже записанных возвратов. Расшифровка покупок — ниже.</p>
+        <p className="text-sm text-slate-500">Баланс учитывает покупки и записанные возвраты. Нажмите «Учесть возврат», чтобы открыть форму записи. Подробности — ниже.</p>
       </section>
       <div className="grid gap-4 xl:grid-cols-2">
         <section className="panel">
@@ -93,8 +96,9 @@ export default async function DebtsPage({ params, searchParams }: {
                   </div>
                   {(fromUserId === userId || toUserId === userId) && (
                     <div className="flex flex-wrap gap-x-4 gap-y-1">
-                      <Link className="button-secondary"
-                        href={`/groups/${groupId}/debts?from=${fromUserId}&to=${toUserId}#return`}>Учесть этот возврат</Link>
+                      <SettlementQuickForm groupId={groupId} requestId={randomUUID()} fromId={fromUserId} toId={toUserId}
+                        fromName={names.get(fromUserId) ?? "Участник"} toName={names.get(toUserId) ?? "Участник"}
+                        amountMinor={amountMinor} today={today} action={recordSettlement} />
                       {toUserId === userId && <Link className="button-secondary"
                         href={`/groups/${groupId}/insights?debtorId=${fromUserId}#reminder`}>Подготовить AI-напоминание</Link>}
                     </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateBalanceDetails, type DetailedExpense, type DetailedSettlement } from "./balance-details";
+import { balanceContributions, calculateBalanceDetails, type DetailedExpense, type DetailedSettlement } from "./balance-details";
 import { suggestSettlements } from "./finance";
 
 const expense: DetailedExpense = {
@@ -22,6 +22,18 @@ describe("calculateBalanceDetails", () => {
     for (const detail of [a, b, c]) {
       expect(detail.entries.reduce((sum, entry) => sum + BigInt(entry.deltaMinor), 0n)).toBe(BigInt(detail.netMinor));
     }
+  });
+
+  it("explains excess received returns even when the participant paid exactly their own share", () => {
+    const bill = { ...expense, amountMinor: 1_000_000, splits: [{ userId: "a", amountMinor: 1_000_000 }] };
+    const [a, b] = calculateBalanceDetails(["a", "b"], [bill], [
+      { ...settlement, id: "s1", amountMinor: 500_000 },
+      { ...settlement, id: "s2", fromUserId: "a", toUserId: "b", amountMinor: 500_000 },
+      { ...settlement, id: "s3", amountMinor: 200_000 },
+    ]);
+    expect(a).toMatchObject({ paidMinor: 1_000_000, shareMinor: 1_000_000, sentMinor: 500_000n, receivedMinor: 700_000n, netMinor: -200_000 });
+    expect(balanceContributions(a)).toEqual({ purchasesMinor: 0n, returnsMinor: -200_000n });
+    expect(suggestSettlements([a, b])).toEqual([{ fromUserId: "a", toUserId: "b", amountMinor: 200_000 }]);
   });
 
   it("preserves historical allocation and includes a payer excluded from splits", () => {

@@ -51,6 +51,16 @@
     @apply mt-1 block min-w-0 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm shadow-slate-900/[0.03] transition placeholder:text-slate-400 focus:border-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-indigo-200;
   }
 
+  /* Safari date inputs can preserve an intrinsic width on small screens. */
+  form input[type="date"] {
+    @apply box-border min-w-0 max-w-full appearance-none;
+  }
+
+  form input[type="date"]::-webkit-date-and-time-value {
+    min-width: 0;
+    text-align: left;
+  }
+
   .panel {
     @apply min-w-0 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.035] sm:p-6;
   }

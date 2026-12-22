@@ -8,6 +8,7 @@ import { getGroup, type GroupLedger } from "@/lib/supabase/ledger";
 import { analyzeLedger } from "@/lib/supabase/budget-analytics";
 import { ActionForm } from "./action-form";
 import { BudgetTrend } from "./budget-trend";
+import { BudgetPeriodPicker } from "./budget-period-picker";
 
 function percentage(basisPoints: bigint) {
   const absolute = basisPoints < 0n ? -basisPoints : basisPoints;
@@ -110,10 +111,7 @@ export async function BudgetPanel({ groupId, selectedMonth, saved, ledger }: {
             {next && <Link className="inline-flex min-h-10 items-center rounded-lg border px-2 text-indigo-700 hover:bg-indigo-50" href={periodHref(next)} scroll={false} aria-label="Следующий месяц"><ChevronRight size={18} aria-hidden /></Link>}
           </nav>
         </header>
-        <form action={`${path}#budget`} method="get" className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <label className="min-w-0 sm:w-56">Период<input name="month" type="month" required max={current} defaultValue={month} key={month} /></label>
-          <button type="submit" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50 sm:w-auto">Показать</button>
-        </form>
+        <BudgetPeriodPicker key={month} path={path} period={month} current={current} />
         {saved && <p role="status" className="rounded-lg bg-indigo-50 p-3 text-sm text-indigo-900">Бюджет сохранён.</p>}
         {analytics ? <BudgetOverview analytics={analytics} /> : <p role="alert" className="text-sm text-red-800">Не удалось рассчитать бюджет. Проверьте данные группы или повторите загрузку.</p>}
         <p className="text-sm text-slate-600">{group.owner_id === userId ? "Как владелец группы, вы можете устанавливать и менять месячный лимит." : "Месячный лимит устанавливает владелец группы; участникам доступен просмотр."}</p>
