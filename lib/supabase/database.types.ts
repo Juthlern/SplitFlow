@@ -351,6 +351,10 @@ export type Database = {
         }
         Returns: string
       }
+      create_expense_with_splits: {
+        Args: Database["public"]["Functions"]["create_expense"]["Args"] & { p_share_amounts: number[] }
+        Returns: string
+      }
       create_group: { Args: { p_name: string }; Returns: string }
       create_invite: { Args: { p_group_id: string }; Returns: string }
       delete_expense: {
@@ -390,6 +394,10 @@ export type Database = {
           p_revision: number
           p_spent_on: string
         }
+        Returns: string
+      }
+      update_expense_with_splits: {
+        Args: Database["public"]["Functions"]["update_expense"]["Args"] & { p_share_amounts: number[] }
         Returns: string
       }
     }
