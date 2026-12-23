@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { calculateBalances } from "../../lib/domain/finance.ts";
+import { analyzeMonth } from "../../lib/domain/analytics.ts";
 
 const fixture = JSON.parse(readFileSync(process.argv[2] ?? ".env.cp03-fixture.json", "utf8"));
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -51,6 +52,7 @@ assert.ok(guest.error);
 reject(await c.rpc("create_expense", args), "42501");
 reject(await a.rpc("create_expense", { ...args, p_group_id: other }), "42501");
 ok(await c.rpc("join_group", { p_code: code }));
+ok(await b.rpc("join_group", { p_code: code })); // Reusing a valid multi-use code is idempotent for a member.
 const joined = await read();
 assert.equal(joined.members.length, 3);
 assert.deepEqual(joined.expenses[0].splits, expectedSplits);
@@ -61,7 +63,13 @@ reject(await b.rpc("update_expense", edit), "42501");
 reject(await c.rpc("delete_expense", { p_group_id: group, p_expense_id: created, p_revision: 1 }), "42501");
 reject(await a.rpc("update_expense", { ...edit, p_member_ids: [B, B] }), "22023");
 assert.deepEqual((await read()).expenses[0], joined.expenses[0]);
-ok(await a.rpc("update_expense", edit));
+// Competing requests with the same revision: only one authorized write can win.
+const [first, second, nonAuthor] = await Promise.all([
+  a.rpc("update_expense", edit), a.rpc("update_expense", edit), b.rpc("update_expense", edit),
+]);
+assert.equal([first, second].filter(({ error }) => !error).length, 1);
+assert.equal([first, second].find(({ error }) => error)?.error?.code, "40001");
+reject(nonAuthor, "42501");
 reject(await a.rpc("update_expense", edit), "40001");
 const updated = (await read()).expenses[0];
 assert.deepEqual(updated.splits.map((split) => split.userId), [B, C].sort());
@@ -96,3 +104,17 @@ ok(await a.rpc("delete_expense", { p_group_id: group, p_expense_id: created, p_r
 assert.equal((await read()).expenses.length, 0);
 assert.deepEqual(ok(await a.from("expense_splits").select("expense_id").eq("expense_id", created)), []);
 console.log("PASS settlement authorization, idempotency, recalculated balances and cascading split deletion");
+
+const futureDate = "2099-12-31";
+const futureExpenseId = ok(await a.rpc("create_expense", { ...args, p_spent_on: futureDate }));
+const futureLedger = await read();
+const futureExpense = futureLedger.expenses.find(({ id }) => id === futureExpenseId);
+assert.equal(futureExpense.spent_on, futureDate);
+assert.equal(futureExpense.amount_minor, 101);
+const current = analyzeMonth(futureLedger.expenses.map((entry) => ({
+  kind: "expense", date: entry.spent_on, amountMinor: entry.amount_minor,
+  category: entry.category, payerId: entry.payer_id,
+})), "2026-12", "2026-12-23", null);
+assert.equal(current.totalMinor, 0);
+ok(await a.rpc("delete_expense", { p_group_id: group, p_expense_id: futureExpenseId, p_revision: 1 }));
+console.log("PASS future expense remains in ledger but outside current monthly actuals");

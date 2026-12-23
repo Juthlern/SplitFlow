@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { signIn, signInWithGoogle, signUp } from "./actions";
+import { signIn, signInWithGoogle, signUp, signOut } from "./actions";
 
 const mocks = vi.hoisted(() => ({
-  signInWithOAuth: vi.fn(), signInWithPassword: vi.fn(), signUp: vi.fn(), redirect: vi.fn(),
+  signInWithOAuth: vi.fn(), signInWithPassword: vi.fn(), signUp: vi.fn(), signOut: vi.fn(), redirect: vi.fn(),
 }));
 vi.mock("../../lib/supabase/server", () => ({
   createClient: async () => ({ auth: {
-    signInWithOAuth: mocks.signInWithOAuth, signInWithPassword: mocks.signInWithPassword, signUp: mocks.signUp,
+    signInWithOAuth: mocks.signInWithOAuth, signInWithPassword: mocks.signInWithPassword, signUp: mocks.signUp, signOut: mocks.signOut,
   } }),
 }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
@@ -113,6 +113,28 @@ describe("Google sign-in action", () => {
     expect(await signInWithGoogle()).toEqual({ error: "Не удалось начать вход через Google. Попробуйте позже." });
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
     expect(await signInWithGoogle()).toEqual({ error: "Подключение Supabase ещё не настроено." });
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("sign-out action", () => {
+  beforeEach(() => {
+    mocks.signOut.mockReset().mockResolvedValue({ error: null });
+    mocks.redirect.mockReset().mockImplementation(() => { throw new Error("framework redirect"); });
+  });
+  it("signs out the local session and redirects to login", async () => {
+    await expect(signOut()).rejects.toThrow("framework redirect");
+    expect(mocks.signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
+    expect(mocks.redirect).toHaveBeenCalledExactlyOnceWith("/login");
+  });
+  it("reports transport errors and does not redirect", async () => {
+    mocks.signOut.mockRejectedValue(new Error("private internals"));
+    expect(await signOut()).toEqual({ error: "Не удалось связаться с сервером авторизации. Проверьте подключение к интернету и повторите попытку." });
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+  it("reports auth errors without disclosing details", async () => {
+    mocks.signOut.mockResolvedValue({ error: { code: "internal_details" } });
+    expect(await signOut()).toEqual({ error: "Не удалось выполнить запрос. Повторите попытку позже." });
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
 });

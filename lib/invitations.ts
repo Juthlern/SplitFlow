@@ -1,4 +1,11 @@
 const invitePattern = /^[0-9a-f]{64}$/i;
+
+export type InvitationStatus = "active" | "expired" | "revoked";
+export function invitationStatus(expiresAt: string, revokedAt: string | null, now = Date.now()): InvitationStatus {
+  if (revokedAt !== null) return "revoked";
+  const expiry = Date.parse(expiresAt);
+  return Number.isFinite(expiry) && expiry > now ? "active" : "expired";
+}
 export const PENDING_INVITE_KEY = "splitflow.pending-invite.v1";
 const pendingLifetimeMs = 30 * 60 * 1000;
 

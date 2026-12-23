@@ -108,8 +108,12 @@ export async function signInWithGoogle(): Promise<FormState> {
 }
 
 export async function signOut(): Promise<FormState> {
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signOut({ scope: "local" });
-  if (error) return authError(error.code);
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error) return authError(error.code);
+  } catch {
+    return connectionError();
+  }
   redirect("/login");
 }

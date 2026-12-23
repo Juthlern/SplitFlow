@@ -201,3 +201,12 @@ describe("suggestSettlements", () => {
     expect(() => suggestSettlements([{ userId: "A", netMinor: 1.5 }])).toThrow(RangeError);
   });
 });
+
+describe("overpayment of an outstanding debt", () => {
+  it("reverses the direction without losing the excess or rounding", () => {
+    const bill = [{ payerId: "A", amountMinor: 200_000, splits: splitEqually(200_000, ["A", "B"]) }];
+    const balances = calculateBalances(["A", "B"], bill, [{ fromUserId: "B", toUserId: "A", amountMinor: 100_001 }]);
+    expect(balances.map(({ netMinor }) => netMinor)).toEqual([-1, 1]);
+    expect(suggestSettlements(balances)).toEqual([{ fromUserId: "A", toUserId: "B", amountMinor: 1 }]);
+  });
+});

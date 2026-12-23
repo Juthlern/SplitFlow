@@ -1,5 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { reportingCalendar } from "@/lib/reporting-calendar";
+import { resolveBudgetPeriod } from "@/lib/domain/reporting-period";
+import { ExpenseDateBadge } from "@/components/expense-date-badge";
 import { Plus } from "lucide-react";
 import { getLedger, groupBalances } from "@/lib/supabase/ledger";
 import { money } from "@/lib/domain/money";
@@ -8,13 +12,17 @@ import { BudgetPanel } from "@/components/budget-panel";
 
 export default async function OverviewPage({ params, searchParams }: {
   params: Promise<{ groupId: string }>;
-  searchParams: Promise<{ month?: string; budgetSaved?: string }>;
+  searchParams: Promise<{ month?: string | string[]; budgetSaved?: string; periodNotice?: string }>;
 }) {
   const { groupId } = await params;
-  const { month, budgetSaved } = await searchParams;
+  const { month: requestedMonth, budgetSaved, periodNotice } = await searchParams;
   const ledger = await getLedger(groupId);
   const balances = groupBalances(ledger);
   const base = `/groups/${groupId}`;
+  const calendar = reportingCalendar();
+  const { month, notice } = resolveBudgetPeriod(requestedMonth, calendar.today);
+  if (notice) redirect(`${base}?month=${month}&periodNotice=${notice}#budget`);
+  const normalizedNotice = periodNotice === "future" || periodNotice === "invalid" ? periodNotice : undefined;
   const total = ledger.expenses.reduce((sum, expense) => sum + BigInt(expense.amount_minor), 0n);
   const myBalance = balances.find(({ userId }) => userId === ledger.userId)?.netMinor ?? 0;
   const cards = [
@@ -46,7 +54,7 @@ export default async function OverviewPage({ params, searchParams }: {
         ))}
       </div>
       <Suspense fallback={<p role="status" className="panel text-sm text-slate-600">Загружаем бюджет и аналитику…</p>}>
-        <BudgetPanel groupId={groupId} selectedMonth={month} saved={budgetSaved === "1"} ledger={ledger} />
+        <BudgetPanel groupId={groupId} month={month} calendar={calendar} notice={normalizedNotice} saved={budgetSaved === "1"} ledger={ledger} />
       </Suspense>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <SpendingChart groupId={groupId} rows={balances.map(({ userId, paidMinor }) => ({
@@ -74,7 +82,8 @@ export default async function OverviewPage({ params, searchParams }: {
             {ledger.expenses.slice(0, 5).map((expense) => (
               <li key={expense.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
                 <div className="min-w-0"><p className="break-words font-medium">{expense.category}</p>
-                  <p className="break-words text-slate-600">{ledger.names.get(expense.payer_id)} · {expense.spent_on}</p></div>
+                  <p className="break-words text-slate-600">{ledger.names.get(expense.payer_id)} · {expense.spent_on}</p>
+                  <ExpenseDateBadge date={expense.spent_on} today={calendar.today} /></div>
                 <span className="font-semibold tabular-nums">{money(expense.amount_minor)}</span>
               </li>
             ))}
