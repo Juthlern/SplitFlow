@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ChevronDown, Pencil, Plus } from "lucide-react";
 import { getLedger } from "@/lib/supabase/ledger";
 import { money } from "@/lib/domain/money";
+import { reportingCalendar } from "@/lib/reporting-calendar";
+import { ExpenseDateBadge } from "@/components/expense-date-badge";
 
 export default async function ExpensesPage({ params, searchParams }: {
   params: Promise<{ groupId: string }>;
@@ -10,6 +12,7 @@ export default async function ExpensesPage({ params, searchParams }: {
   const { groupId } = await params;
   const { expenses, names, userId } = await getLedger(groupId);
   const status = await searchParams;
+  const { today } = reportingCalendar();
   const base = `/groups/${groupId}/expenses`;
   return (
     <div className="screen">
@@ -25,6 +28,7 @@ export default async function ExpensesPage({ params, searchParams }: {
               <div className="flex flex-wrap justify-between gap-x-4 gap-y-2">
                 <div className="min-w-0"><h2 className="break-words font-semibold">{expense.category}</h2>
                   <p className="break-words text-sm text-slate-600">{expense.spent_on} · Оплатил: {names.get(expense.payer_id)}</p>
+                  <ExpenseDateBadge date={expense.spent_on} today={today} />
                 </div>
                 <span className="font-semibold tabular-nums">{money(expense.amount_minor)}</span>
               </div>

@@ -6,7 +6,7 @@ import { money } from "@/lib/domain/money";
 import type { InsightSource, InsightView, ReminderDraft } from "@/lib/ai/assistant";
 
 const sourceNames: Record<InsightSource, string> = {
-  statistics: "Автоматический анализ",
+  statistics: "Статистический анализ",
   mock: "Демо-режим",
   gigachat: "GigaChat",
   "openai-compatible": "Совместимый AI-провайдер",
@@ -108,6 +108,10 @@ export function InsightsAssistant({ groupId, initial, mode, debts, initialDebtor
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">Анализ расходов</h2>
             <p className="text-sm text-slate-600">Режим группы — {sourceNames[mode]}</p>
+            <p className="text-sm text-slate-600">{mode === "statistics"
+              ? "Расчёты и рекомендации основаны на статистике. В этой группе внешняя модель недоступна."
+              : mode === "mock" ? "Демонстрационный режим без запросов к внешней модели."
+              : "Статистика рассчитывается сервером, модель помогает с рекомендациями и формулировками. Действуют квоты и кеширование."}</p>
           </div>
           <button type="button" className="button gap-2" onClick={regenerate} disabled={refreshing}>
             <RefreshCw size={17} aria-hidden />{refreshing ? "Анализируем…" : "Обновить анализ"}

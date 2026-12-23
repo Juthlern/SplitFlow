@@ -15,13 +15,13 @@ export default async function GroupsPage() {
 
   return (
     <main className="screen max-w-5xl">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="relative z-10 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="eyebrow">SplitFlow</p>
           <h1 className="screen-title mt-2">Мои группы</h1>
           <p className="mt-1 text-slate-700">{profile.display_name}</p>
         </div>
-        <ActionForm action={signOut} submit="Выйти" />
+        <div className="shrink-0"><ActionForm action={signOut} submit="Выйти" /></div>
       </header>
       {groups.length > 0 ? (
         <ul className="grid gap-3 sm:grid-cols-2">

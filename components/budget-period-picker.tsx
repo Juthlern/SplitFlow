@@ -9,7 +9,8 @@ export function BudgetPeriodPicker({ path, period, current }: { path: string; pe
   const [year, setYear] = useState(period.slice(0, 4));
   const [month, setMonth] = useState(period.slice(5, 7));
   const chosenPeriod = `${year}-${month}`;
-  const valid = isMonth(chosenPeriod) && chosenPeriod <= current;
+  const validMonth = isMonth(chosenPeriod);
+  const valid = validMonth && chosenPeriod <= current;
   return (
     <form action={`${path}#budget`} method="get" className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
       <input type="hidden" name="month" value={chosenPeriod} />
@@ -28,7 +29,7 @@ export function BudgetPeriodPicker({ path, period, current }: { path: string; pe
         </label>
       </div>
       <button type="submit" disabled={!valid} className="button-secondary min-h-11 w-full disabled:opacity-50 sm:w-auto">Показать</button>
-      {!valid && <p role="status" className="text-xs text-amber-800 sm:col-span-2">Укажите корректный месяц не позднее текущего.</p>}
+      {!valid && <p role="status" className="text-xs text-amber-800 sm:col-span-2">{validMonth ? "Будущие месяцы пока недоступны. Выберите текущий или предыдущий месяц." : "Укажите корректный месяц и год."}</p>}
     </form>
   );
 }

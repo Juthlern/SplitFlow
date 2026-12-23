@@ -1,6 +1,9 @@
 import { ActionForm } from "@/components/action-form";
+import { invitationStatus } from "@/lib/invitations";
 import { getGroup } from "@/lib/supabase/ledger";
 import { createInvite, revokeInvite } from "../../actions";
+
+const inviteStatusLabels = { active: "Действует", expired: "Истёк срок", revoked: "Отозвано" };
 
 const dateFormat = new Intl.DateTimeFormat("ru-RU", {
   dateStyle: "medium",
@@ -41,6 +44,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
       {isOwner && (
         <section className="space-y-3">
           <h2 className="text-xl font-semibold">Приглашения</h2>
+          <p className="text-sm text-slate-600">Приглашение многоразовое и действует 7 дней. Любой, кому передали действующий код или ссылку, может вступить в группу. Отзыв запрещает новые вступления, но не удаляет уже вступивших участников.</p>
           <ActionForm action={createInvite} submit="Создать приглашение на 7 дней">
             <input type="hidden" name="groupId" value={groupId} />
           </ActionForm>
@@ -48,13 +52,14 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
             <ul className="divide-y rounded-md border bg-white">
               {invitesResult.data.map((invite) => {
                 const expires = new Date(invite.expires_at);
+                const status = invitationStatus(invite.expires_at, invite.revoked_at);
                 return (
                   <li key={invite.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-                    <p className="text-sm">
-                      {invite.revoked_at ? "Отозвано" : "Действует до"} ·{" "}
-                      <time dateTime={invite.expires_at}>{dateFormat.format(expires)} UTC</time>
-                    </p>
-                    {!invite.revoked_at && (
+                    <div className="min-w-0 space-y-1 text-sm">
+                      <p className={status === "active" ? "font-medium text-emerald-800" : "font-medium text-slate-600"}>{inviteStatusLabels[status]} · Многоразовое</p>
+                      <p className="text-slate-600">Срок действия до <time dateTime={invite.expires_at}>{dateFormat.format(expires)} UTC</time></p>
+                    </div>
+                    {status === "active" && (
                       <ActionForm action={revokeInvite} submit="Отозвать">
                         <input type="hidden" name="groupId" value={groupId} />
                         <input type="hidden" name="inviteId" value={invite.id} />

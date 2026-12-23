@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ActionForm } from "./action-form";
 import { saveExpense } from "@/app/groups/finance-actions";
 import { splitEqually } from "@/lib/domain/finance";
+import { expenseDateRelation } from "@/lib/domain/reporting-period";
 import { editRubles, money, parseRubles } from "@/lib/domain/money";
 import type { GroupLedger } from "@/lib/supabase/ledger";
 
@@ -27,6 +28,7 @@ export function ExpenseForm({ groupId, members, userId, expense, today }: {
   function change(field: keyof typeof fields, value: string) {
     setFields((previous) => ({ ...previous, [field]: value }));
   }
+  const dateRelation = expenseDateRelation(fields.date, today);
   const minor = parseRubles(amount);
   const splits = minor && selected.length ? splitEqually(minor, selected) : [];
   const allocations = new Map(splits.map(({ userId, amountMinor }) => [userId, amountMinor]));
@@ -41,8 +43,13 @@ export function ExpenseForm({ groupId, members, userId, expense, today }: {
       <div className="grid gap-4 sm:grid-cols-2">
         <label>Сумма, ₽<input name="amount" inputMode="decimal" placeholder="0,00" required maxLength={19}
           value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
-        <label>Дата<input type="date" name="date" required value={fields.date}
-          onChange={(event) => change("date", event.target.value)} /></label>
+        <div className="min-w-0">
+          <label>Дата<input type="date" name="date" required value={fields.date}
+            aria-describedby={dateRelation === "future" || dateRelation === "past-period" ? "expense-date-note" : undefined}
+            onChange={(event) => change("date", event.target.value)} /></label>
+          {dateRelation === "future" && <p id="expense-date-note" role="status" className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-950">Дата в будущем. При сохранении расход сразу изменит общий баланс и долги, но войдёт в месячную аналитику только после наступления этой даты.</p>}
+          {dateRelation === "past-period" && <p id="expense-date-note" role="status" className="mt-2 text-sm text-slate-600">Расход относится к прошлому месяцу и будет отражён в аналитике этого периода и общем балансе.</p>}
+        </div>
         <label>Категория<select name="category" required value={fields.category}
           onChange={(event) => change("category", event.target.value)}>
           {!expenseCategories.includes(fields.category as typeof expenseCategories[number]) && fields.category &&

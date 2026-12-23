@@ -9,7 +9,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ gro
 
   return (
     <div className="screen">
-      <Link href={`/groups/${groupId}/expenses`} className="text-sm text-indigo-700 underline">К расходам</Link>
+      <Link href={`/groups/${groupId}/expenses`} className="button-secondary">К расходам</Link>
       <h1 className="screen-title">Новый расход</h1>
       <div className="panel max-w-3xl"><ExpenseForm groupId={groupId} members={members} userId={userId} today={reportingCalendar().today} /></div>
     </div>

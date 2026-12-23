@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { saveBudget } from "@/app/groups/budget-actions";
-import { isMonth, shiftMonth, type BudgetAnalytics } from "@/lib/domain/analytics";
+import { shiftMonth, type BudgetAnalytics } from "@/lib/domain/analytics";
+import { budgetAverageExplanation, type BudgetPeriodNotice } from "@/lib/domain/reporting-period";
 import { editRubles, money } from "@/lib/domain/money";
-import { reportingCalendar } from "@/lib/reporting-calendar";
+
 import { getGroup, type GroupLedger } from "@/lib/supabase/ledger";
 import { analyzeLedger } from "@/lib/supabase/budget-analytics";
 import { ActionForm } from "./action-form";
@@ -71,15 +72,16 @@ function BudgetOverview({ analytics }: { analytics: BudgetAnalytics }) {
   );
 }
 
-export async function BudgetPanel({ groupId, selectedMonth, saved, ledger }: {
+export async function BudgetPanel({ groupId, month, calendar, notice, saved, ledger }: {
   groupId: string;
-  selectedMonth: string | undefined;
+  month: string;
+  calendar: { today: string; timeZone: string };
+  notice?: BudgetPeriodNotice;
   saved: boolean;
   ledger: GroupLedger;
 }) {
-  const { today: asOf, timeZone } = reportingCalendar();
+  const { today: asOf, timeZone } = calendar;
   const current = asOf.slice(0, 7);
-  const month = selectedMonth && isMonth(selectedMonth) && selectedMonth <= current ? selectedMonth : current;
   const previous = shiftMonth(month, -1);
   const next = month < current ? shiftMonth(month, 1) : null;
   const { group, userId, supabase } = await getGroup(groupId);
@@ -112,6 +114,7 @@ export async function BudgetPanel({ groupId, selectedMonth, saved, ledger }: {
           </nav>
         </header>
         <BudgetPeriodPicker key={month} path={path} period={month} current={current} />
+        {notice && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{notice === "future" ? "Будущие месяцы пока недоступны. Показан текущий месяц." : "Некорректный период. Показан текущий месяц."}</p>}
         {saved && <p role="status" className="rounded-lg bg-indigo-50 p-3 text-sm text-indigo-900">Бюджет сохранён.</p>}
         {analytics ? <BudgetOverview analytics={analytics} /> : <p role="alert" className="text-sm text-red-800">Не удалось рассчитать бюджет. Проверьте данные группы или повторите загрузку.</p>}
         <p className="text-sm text-slate-600">{group.owner_id === userId ? "Как владелец группы, вы можете устанавливать и менять месячный лимит." : "Месячный лимит устанавливает владелец группы; участникам доступен просмотр."}</p>
@@ -159,6 +162,7 @@ export async function BudgetPanel({ groupId, selectedMonth, saved, ledger }: {
             <h2 className="text-lg font-semibold">Итог по расходам</h2>
             {top ? <p className="break-words text-sm text-slate-700">Больше всего потратили в категории <strong>«{top.key}»</strong> — <strong>{money(top.totalMinor)}</strong>.</p> : <p className="text-sm text-slate-700">В этом месяце пока нет расходов для анализа.</p>}
             {analytics.averageDailyMinor !== null && <p className="text-sm text-slate-700">В среднем за завершённый день — <strong>{money(analytics.averageDailyMinor)}</strong>.</p>}
+            <p className="text-sm text-slate-600">{budgetAverageExplanation(analytics)}</p>
             {analytics.comparison ? (
               <p className="text-sm text-slate-700">За первые {analytics.comparison.days} дней потрачено <strong>{money(analytics.comparison.currentMinor)}</strong>. За столько же дней прошлого месяца — <strong>{money(analytics.comparison.previousMinor)}</strong>. Изменение — <strong>{percentage(analytics.comparison.changeBasisPoints)}</strong>.</p>
             ) : <p className="text-sm text-slate-600">Пока недостаточно данных для сравнения с прошлым месяцем.</p>}
